@@ -212,8 +212,6 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
   describe('editing (TC-10-03)', () => {
     it('starts from the saved values and keeps the same installation', async () => {
       const saved = makeInstallation({ costEur: 9000 });
-      // Real path: the sheet is opened first, so the installation is already loaded.
-      // Known issue: opened directly at start-up, the form stays empty (see the Sprint 1 test plan).
       await renderApp('/installation', { installation: saved });
       await user.press(await screen.findByRole('button', { name: /Modifier mon installation/ }));
 
@@ -231,4 +229,12 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
       expect(updated).toMatchObject({ id: saved.id, createdAt: saved.createdAt, costEur: 10000 });
     });
   });
+  
+    it('shows the saved values when the edit screen is opened directly at start-up', async () => {
+      const saved = makeInstallation();
+      await renderApp('/installation/setup', { installation: saved });
+
+      expect(await screen.findByText('Modifier mon installation')).toBeOnTheScreen();
+      expect(await screen.findByLabelText("Adresse de l'installation")).toHaveDisplayValue(saved.address);
+    });
 });
