@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App-solaire : présentation finale</title>
+<meta name="claude:search" content="Diaporama de 20 diapositives présentant App-solaire, une application de suivi de production de panneaux solaires réalisée en équipe Scrum. Fond blanc minimal avec un accent ambre, démos vidéo de l'application sur téléphone et sur le web, passage automatique toutes les 20 secondes. Présentation finale avec rétrospective, difficultés et perspectives.">
+<link rel="stylesheet" href="assets/reveal/reset.css">
+<link rel="stylesheet" href="assets/reveal/reveal.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Malikath</span>
+  
+    <div class="cover">
+      <div>
+        <h1>App-solaire</h1>
+        <p class="tagline">Suivre la production de ses panneaux solaires</p>
+        <p class="team">Sheinez · Malikath · Dédé · Téo</p>
+        <p class="meta">Processus du développement logiciel · Master ILSEN · 10/12/2026</p>
+      </div>
+      <div class="sun"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 640 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M122.2 0C91.7 0 65.5 21.5 59.5 51.4L8.3 307.4C.4 347 30.6 384 71 384l217 0 0 64-64 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l192 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0 0-64 217 0c40.4 0 70.7-36.9 62.8-76.6l-51.2-256C574.5 21.5 548.3 0 517.8 0L122.2 0zM260.9 64l118.2 0 10.4 104-139 0L260.9 64zM202.3 168l-100.8 0L122.2 64l90.4 0L202.3 168zM91.8 216l105.6 0L187.1 320 71 320 91.8 216zm153.9 0l148.6 0 10.4 104-169.4 0 10.4-104zm196.8 0l105.6 0L569 320l-116 0L442.5 216zm96-48l-100.8 0L427.3 64l90.4 0 31.4-6.3L517.8 64l20.8 104z"></path></svg></div>
+    </div>
+  <aside class="notes">Bonjour à tous. Nous sommes Sheinez, Dédé, Téo et moi, Malikath, et voici App-solaire, notre projet de TP. Chacun présente cinq diapositives : je commence par le besoin, Téo présente notre méthode, Sheinez les choix techniques, Dédé la démo, et je reviendrai pour le bilan.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Malikath</span>
+  <h2>Le besoin du client</h2><div class="body">
+    <p class="lead">Un installateur de panneaux photovoltaïques veut une application pour ses clients particuliers.</p>
+    <div class="grid four">
+      <div class="card center"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M349.4 44.6c5.9-13.7 1.5-29.7-10.6-38.5s-28.6-8-39.9 1.8l-256 224c-10 8.8-13.6 22.9-8.9 35.3S50.7 288 64 288l111.5 0L98.6 467.4c-5.9 13.7-1.5 29.7 10.6 38.5s28.6 8 39.9-1.8l256-224c10-8.8 13.6-22.9 8.9-35.3s-16.6-20.7-30-20.7l-111.5 0L349.4 44.6z"></path></svg></span><h3>Production</h3><p>des panneaux</p></div><div class="card center"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 384 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M96 0C78.3 0 64 14.3 64 32l0 96 64 0 0-96c0-17.7-14.3-32-32-32zM288 0c-17.7 0-32 14.3-32 32l0 96 64 0 0-96c0-17.7-14.3-32-32-32zM32 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l0 32c0 77.4 55 142 128 156.8l0 67.2c0 17.7 14.3 32 32 32s32-14.3 32-32l0-67.2C297 398 352 333.4 352 256l0-32c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 160z"></path></svg></span><h3>Consommation</h3><p>du foyer</p></div><div class="card center"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 576 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M400 96l0 .7c-5.3-.4-10.6-.7-16-.7L256 96c-16.5 0-32.5 2.1-47.8 6c-.1-2-.2-4-.2-6c0-53 43-96 96-96s96 43 96 96zm-16 32c3.5 0 7 .1 10.4 .3c4.2 .3 8.4 .7 12.6 1.3C424.6 109.1 450.8 96 480 96l11.5 0c10.4 0 18 9.8 15.5 19.9l-13.8 55.2c15.8 14.8 28.7 32.8 37.5 52.9l13.3 0c17.7 0 32 14.3 32 32l0 96c0 17.7-14.3 32-32 32l-32 0c-9.1 12.1-19.9 22.9-32 32l0 64c0 17.7-14.3 32-32 32l-32 0c-17.7 0-32-14.3-32-32l0-32-128 0 0 32c0 17.7-14.3 32-32 32l-32 0c-17.7 0-32-14.3-32-32l0-64c-34.9-26.2-58.7-66.3-63.2-112L68 304c-37.6 0-68-30.4-68-68s30.4-68 68-68l4 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-4 0c-11 0-20 9-20 20s9 20 20 20l31.2 0c12.1-59.8 57.7-107.5 116.3-122.8c12.9-3.4 26.5-5.2 40.5-5.2l128 0zm64 136a24 24 0 1 0 -48 0 24 24 0 1 0 48 0z"></path></svg></span><h3>Économies</h3><p>réalisées en €</p></div><div class="card center"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 384 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M32 0C14.3 0 0 14.3 0 32S14.3 64 32 64l0 11c0 42.4 16.9 83.1 46.9 113.1L146.7 256 78.9 323.9C48.9 353.9 32 394.6 32 437l0 11c-17.7 0-32 14.3-32 32s14.3 32 32 32l32 0 256 0 32 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l0-11c0-42.4-16.9-83.1-46.9-113.1L237.3 256l67.9-67.9c30-30 46.9-70.7 46.9-113.1l0-11c17.7 0 32-14.3 32-32s-14.3-32-32-32L320 0 64 0 32 0zM96 75l0-11 192 0 0 11c0 19-5.6 37.4-16 53L112 128c-10.3-15.6-16-34-16-53zm16 309c3.5-5.3 7.6-10.3 12.1-14.9L192 301.3l67.9 67.9c4.6 4.6 8.6 9.6 12.1 14.9L112 384z"></path></svg></span><h3>Rentabilité</h3><p>en combien d’années</p></div>
+    </div></div>
+  <aside class="notes">Notre client installe des panneaux photovoltaïques. Il veut offrir à ses clients particuliers une application pour suivre la production de leurs panneaux, leur consommation, leurs économies en euros, et le temps pour rentabiliser l'installation. Le Product Owner, c'est l'enseignant. Téo va vous présenter notre méthode.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Téo</span>
+  <h2>Une équipe Scrum de quatre</h2><div class="body">
+    <div class="team-grid">
+      <div class="grid two">
+        <div class="card row"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512l388.6 0c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304l-91.4 0z"></path></svg></span><div><h3>Sheinez</h3><p>API de données photovoltaïques</p></div></div><div class="card row"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512l388.6 0c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304l-91.4 0z"></path></svg></span><div><h3>Malikath</h3><p>Application et back-end</p></div></div><div class="card row"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512l388.6 0c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304l-91.4 0z"></path></svg></span><div><h3>Dédé</h3><p>Application et front-end</p></div></div><div class="card row"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512l388.6 0c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304l-91.4 0z"></path></svg></span><div><h3>Téo</h3><p>Tests, documentation, Scrum Master</p></div></div>
+      </div>
+      <div class="card green center po"><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M96 128a128 128 0 1 0 256 0A128 128 0 1 0 96 128zm94.5 200.2l18.6 31L175.8 483.1l-36-146.9c-2-8.1-9.8-13.4-17.9-11.3C51.9 342.4 0 405.8 0 481.3c0 17 13.8 30.7 30.7 30.7l131.7 0c0 0 0 0 .1 0l5.5 0 112 0 5.5 0c0 0 0 0 .1 0l131.7 0c17 0 30.7-13.8 30.7-30.7c0-75.5-51.9-138.9-121.9-156.4c-8.1-2-15.9 3.3-17.9 11.3l-36 146.9L238.9 359.2l18.6-31c6.4-10.7-1.3-24.2-13.7-24.2L224 304l-19.7 0c-12.4 0-20.1 13.6-13.7 24.2z"></path></svg></span><h3>Product Owner</h3><p>l’enseignant, qui joue le client</p></div>
+    </div>
+    <p class="punch">1 séance de TP = 1 sprint, avec une démo au PO à chaque fois</p></div>
+  <aside class="notes">Nous sommes quatre. Sheinez s'occupe de l'API de données photovoltaïques, Malikath de l'application et du back-end, Dédé de l'application et du front-end, et moi des tests, de la documentation, et du rôle de Scrum Master. Chaque séance de TP est un sprint, avec une démo au Product Owner et la préparation du sprint suivant.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Téo</span>
+  <h2>Six séances, quatre sprints</h2><div class="body">
+    <ol class="timeline">
+      <li class=""><span class="date">17/09</span><span class="pin"></span><strong>Lancement</strong><span>Choix du sujet</span></li><li class=""><span class="date">05/10</span><span class="pin"></span><strong>Sprint 0</strong><span>Cadrage, fonctionnalités</span></li><li class=""><span class="date">13/10</span><span class="pin"></span><strong>Sprint 1</strong><span>Cahier des charges, ADR, maquette</span></li><li class=""><span class="date">06/11</span><span class="pin"></span><strong>Sprint 2</strong><span>Backlog, tests, projets créés</span></li><li class=""><span class="date">09/11</span><span class="pin"></span><strong>Sprint 3</strong><span>Saisie et fiche, démo validée</span></li><li class="now"><span class="date">10/12</span><span class="pin"></span><strong>Sprint 4</strong><span>Démo finale, rétrospective</span></li>
+    </ol></div>
+  <aside class="notes">Le projet a duré six séances. Le lancement le 17 septembre, puis un Sprint 0 de cadrage. Au Sprint 1, cahier des charges, décisions d'architecture et maquette validée. Au Sprint 2, backlog, stratégie de test et création des projets. Au Sprint 3, la saisie de l'installation, validée en démo. Et aujourd'hui, le Sprint 4.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Téo</span>
+  <h2>Tout est tracé dans GitHub</h2><div class="body">
+    <div class="stats">
+      <div><span class="big">44</span><span>tickets</span></div><div><span class="big">7</span><span>pull requests fusionnées</span></div><div><span class="big">7</span><span>décisions (ADR)</span></div><div><span class="big">5</span><span>comptes rendus</span></div>
+    </div>
+    <div class="card row wide"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M152.1 38.2c9.9 8.9 10.7 24 1.8 33.9l-72 80c-4.4 4.9-10.6 7.8-17.2 7.9s-12.9-2.4-17.6-7L7 113C-2.3 103.6-2.3 88.4 7 79s24.6-9.4 33.9 0l22.1 22.1 55.1-61.2c8.9-9.9 24-10.7 33.9-1.8zm0 160c9.9 8.9 10.7 24 1.8 33.9l-72 80c-4.4 4.9-10.6 7.8-17.2 7.9s-12.9-2.4-17.6-7L7 273c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l22.1 22.1 55.1-61.2c8.9-9.9 24-10.7 33.9-1.8zM224 96c0-17.7 14.3-32 32-32l224 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-224 0c-17.7 0-32-14.3-32-32zm0 160c0-17.7 14.3-32 32-32l224 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-224 0c-17.7 0-32-14.3-32-32zM160 416c0-17.7 14.3-32 32-32l288 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-288 0c-17.7 0-32-14.3-32-32zM48 368a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"></path></svg></span><div><h3>GitHub Projects</h3><p>Backlog, vue par sprint, estimation, heures passées et budget à 40 €/h. Chaque pull request est vérifiée par la CI.</p></div></div></div>
+  <aside class="notes">Tout le suivi est sur GitHub : quarante-quatre tickets, sept pull requests fusionnées, sept décisions d'architecture et cinq comptes rendus de réunion. Le tableau GitHub Projects contient le backlog, une vue par sprint, les estimations, les heures passées et le budget. Et chaque pull request est vérifiée automatiquement.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Téo</span>
+  <h2>La qualité vérifiée automatiquement</h2><div class="body">
+    <div class="split">
+      <div>
+        <div class="stats two">
+          <div><span class="big">160</span><span>tests automatisés de l’application</span></div>
+          <div><span class="big green-text">97&nbsp;%</span><span>du code couvert par les tests</span></div>
+        </div>
+        <p class="aside">Stratégie de test et plan de test écrits avant le code</p>
+      </div>
+      <div class="card">
+        <h3 class="accent">À chaque pull request</h3>
+        <ul class="icons checks"><li><span class="dot green small"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"></path></svg></span>Lint</li><li><span class="dot green small"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"></path></svg></span>Vérification des types</li><li><span class="dot green small"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"></path></svg></span>Tests et seuil de couverture</li></ul>
+      </div>
+    </div></div>
+  <aside class="notes">Côté qualité, l'application a 160 tests automatisés, qui couvrent environ 97 % du code. À chaque pull request, GitHub vérifie automatiquement le style du code, les types et les tests. On avait écrit la stratégie de test avant de coder, et elle nous a guidés.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Téo</span>
+  <h2>Difficulté n°1 : l’estimation</h2><div class="body">
+    <div class="split">
+      <div class="bars">
+        <div class="bar-row"><span class="label">Première estimation</span><span class="track"><span class="fill red" style="--w:100%"></span><b>137&nbsp;h</b></span></div><div class="bar-row"><span class="label">Temps disponible (4 sprints)</span><span class="track"><span class="fill green" style="--w:35.03649635036496%"></span><b>48&nbsp;h</b></span></div><div class="bar-row"><span class="label">Ré-estimation avec l’IA</span><span class="track"><span class="fill amber" style="--w:20.985401459854014%"></span><b>28,75&nbsp;h</b></span></div>
+      </div>
+      <div class="card figure">
+        <p class="huge">× 3</p>
+        <p>Notre première estimation dépassait près de 3 fois le temps disponible. On a tout re-planifié au Sprint 3.</p>
+      </div>
+    </div></div>
+  <aside class="notes">Notre plus grosse difficulté, c'était l'estimation : 137 heures prévues, pour seulement 48 heures disponibles sur les quatre sprints. Au Sprint 3, on a tout ré-estimé à partir de ce qu'on produisait vraiment avec l'IA, environ 29 heures, et on a re-planifié. Je laisse la parole à Sheinez.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Sheinez</span>
+  <h2>L’architecture</h2><div class="body">
+    <div class="flow">
+      <div class="card center"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 384 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M16 64C16 28.7 44.7 0 80 0L304 0c35.3 0 64 28.7 64 64l0 384c0 35.3-28.7 64-64 64L80 512c-35.3 0-64-28.7-64-64L16 64zM144 448c0 8.8 7.2 16 16 16l64 0c8.8 0 16-7.2 16-16s-7.2-16-16-16l-64 0c-8.8 0-16 7.2-16 16zM304 64L80 64l0 320 224 0 0-320z"></path></svg></span><h3>Application</h3><p class="accent">React Native (Expo)</p><p>Android, iOS et web</p></div><span class="arrow"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"></path></svg></span><div class="card center"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M64 32C28.7 32 0 60.7 0 96l0 64c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-64c0-35.3-28.7-64-64-64L64 32zm280 72a24 24 0 1 1 0 48 24 24 0 1 1 0-48zm48 24a24 24 0 1 1 48 0 24 24 0 1 1 -48 0zM64 288c-35.3 0-64 28.7-64 64l0 64c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-64c0-35.3-28.7-64-64-64L64 288zm280 72a24 24 0 1 1 0 48 24 24 0 1 1 0-48zm56 24a24 24 0 1 1 48 0 24 24 0 1 1 -48 0z"></path></svg></span><h3>API</h3><p class="accent">Spring Boot</p><p>Calculs et validation</p></div><span class="arrow"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"></path></svg></span><div class="card center"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 640 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M294.2 1.2c5.1 2.1 8.7 6.7 9.6 12.1l14.1 84.7 84.7 14.1c5.4 .9 10 4.5 12.1 9.6s1.5 10.9-1.6 15.4l-38.5 55c-2.2-.1-4.4-.2-6.7-.2c-23.3 0-45.1 6.2-64 17.1l0-1.1c0-53-43-96-96-96s-96 43-96 96s43 96 96 96c8.1 0 15.9-1 23.4-2.9c-36.6 18.1-63.3 53.1-69.8 94.9l-24.4 17c-4.5 3.2-10.3 3.8-15.4 1.6s-8.7-6.7-9.6-12.1L98.1 317.9 13.4 303.8c-5.4-.9-10-4.5-12.1-9.6s-1.5-10.9 1.6-15.4L52.5 208 2.9 137.2c-3.2-4.5-3.8-10.3-1.6-15.4s6.7-8.7 12.1-9.6L98.1 98.1l14.1-84.7c.9-5.4 4.5-10 9.6-12.1s10.9-1.5 15.4 1.6L208 52.5 278.8 2.9c4.5-3.2 10.3-3.8 15.4-1.6zM144 208a64 64 0 1 1 128 0 64 64 0 1 1 -128 0zM639.9 431.9c0 44.2-35.8 80-80 80l-271.9 0c-53 0-96-43-96-96c0-47.6 34.6-87 80-94.6l0-1.3c0-53 43-96 96-96c34.9 0 65.4 18.6 82.2 46.4c13-9.1 28.8-14.4 45.8-14.4c44.2 0 80 35.8 80 80c0 5.9-.6 11.7-1.9 17.2c37.4 6.7 65.8 39.4 65.8 78.7z"></path></svg></span><h3>Services</h3><p class="accent">Open-Meteo, PVGIS</p><p>Météo et production</p></div>
+    </div>
+    <p class="pill green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"></path></svg> Données du client gardées sur l’appareil</p></div>
+  <aside class="notes">Voici l'architecture. Une seule application React Native, avec Expo, qui tourne sur Android, sur iOS et sur le web. Elle parle uniquement à notre API Spring Boot, qui fait les calculs et la validation. C'est l'API qui appellera les services externes, Open-Meteo et PVGIS. Les données du client restent sur son appareil.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Sheinez</span>
+  <h2>Sept décisions tracées en ADR</h2><div class="body">
+    <div class="adr">
+      <div class="card adr-item "><b>ADR-001</b><span>React Native pour l’application</span></div><div class="card adr-item "><b>ADR-002</b><span>Spring Boot pour l’API</span></div><div class="card adr-item "><b>ADR-003</b><span>GitHub et GitHub Projects</span></div><div class="card adr-item "><b>ADR-004</b><span>Branches main, Front, api, back</span></div><div class="card adr-item "><b>ADR-005</b><span>PostgreSQL (proposé)</span></div><div class="card adr-item green"><b>ADR-006</b><span>Données sur l’appareil du client</span></div><div class="card adr-item "><b>ADR-007</b><span>Open-Meteo et PVGIS via l’API</span></div>
+      <p class="aside">Chaque décision : contexte, choix, alternatives, conséquences.</p>
+    </div></div>
+  <aside class="notes">Nos choix techniques sont écrits dans sept ADR, des Architecture Decision Records. Chacun donne le contexte, la décision, les alternatives écartées et les conséquences. Ça nous a servi plusieurs fois à revenir sur une décision sans tout rediscuter. La plus importante, c'est l'ADR-006, sur les données du client.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Sheinez</span>
+  <h2>Les données restent chez le client</h2><div class="body">
+    <div class="split">
+      <blockquote class="card">« Les données des clients doivent être chiffrées, et l’entreprise ne doit pas les gérer. »<cite>Demande du PO, 13/10</cite></blockquote>
+      <ul class="icons">
+        <li><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"></path></svg></span>Données stockées sur l’appareil</li>
+        <li><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M256 0c4.6 0 9.2 1 13.4 2.9L457.7 82.8c22 9.3 38.4 31 38.3 57.2c-.5 99.2-41.3 280.7-213.6 363.2c-16.7 8-36.1 8-52.8 0C57.3 420.7 16.5 239.2 16 140c-.1-26.2 16.3-47.9 38.3-57.2L242.7 2.9C246.8 1 251.4 0 256 0zm0 66.8l0 378.1C394 378 431.1 230.1 432 141.4L256 66.8s0 0 0 0z"></path></svg></span>Aucune donnée client sur le serveur</li>
+        <li><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 576 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M400 96l0 .7c-5.3-.4-10.6-.7-16-.7L256 96c-16.5 0-32.5 2.1-47.8 6c-.1-2-.2-4-.2-6c0-53 43-96 96-96s96 43 96 96zm-16 32c3.5 0 7 .1 10.4 .3c4.2 .3 8.4 .7 12.6 1.3C424.6 109.1 450.8 96 480 96l11.5 0c10.4 0 18 9.8 15.5 19.9l-13.8 55.2c15.8 14.8 28.7 32.8 37.5 52.9l13.3 0c17.7 0 32 14.3 32 32l0 96c0 17.7-14.3 32-32 32l-32 0c-9.1 12.1-19.9 22.9-32 32l0 64c0 17.7-14.3 32-32 32l-32 0c-17.7 0-32-14.3-32-32l0-32-128 0 0 32c0 17.7-14.3 32-32 32l-32 0c-17.7 0-32-14.3-32-32l0-64c-34.9-26.2-58.7-66.3-63.2-112L68 304c-37.6 0-68-30.4-68-68s30.4-68 68-68l4 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-4 0c-11 0-20 9-20 20s9 20 20 20l31.2 0c12.1-59.8 57.7-107.5 116.3-122.8c12.9-3.4 26.5-5.2 40.5-5.2l128 0zm64 136a24 24 0 1 0 -48 0 24 24 0 1 0 48 0z"></path></svg></span>Pas de coût d’hébergement</li>
+      </ul>
+    </div></div>
+  <aside class="notes">Au Sprint 1, le PO nous a demandé que les données des clients soient chiffrées et que l'entreprise ne les gère pas, pour ne pas augmenter les coûts. On a donc décidé de les garder sur l'appareil. Le serveur ne stocke aucune donnée client et il n'y a rien à héberger. On a maintenu ce choix jusqu'au bout.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Sheinez</span>
+  <h2>Ce que fait l’API aujourd’hui</h2><div class="body">
+    <div class="split">
+      <ul class="icons checks">
+        <li><span class="dot green small"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"></path></svg></span>Créer une installation</li><li><span class="dot green small"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"></path></svg></span>Valider le coût, les aides et le prix de l’électricité</li><li><span class="dot green small"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"></path></svg></span>Refuser des aides plus élevées que le coût</li><li><span class="dot green small"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"></path></svg></span>Autoriser l’appel depuis la version web</li>
+      </ul>
+      <div class="card figure">
+        <h3 class="accent">Investissement net</h3>
+        <p class="calc">8 900 € − 1 500 €</p>
+        <p class="huge">7 400 €</p>
+        <p>coût moins les aides</p>
+      </div>
+    </div></div>
+  <aside class="notes">Aujourd'hui, l'API sait créer une installation avec ses informations financières. Elle vérifie le coût, les aides et le prix de l'électricité, et refuse des aides plus élevées que le coût. Elle renvoie l'investissement net : par exemple 8 900 euros moins 1 500 euros d'aides, soit 7 400 euros. Elle accepte aussi les appels de la version web.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Sheinez</span>
+  <h2>Deux services gratuits</h2><div class="body">
+    <div class="grid two">
+      <div class="card"><div class="row"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 640 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M294.2 1.2c5.1 2.1 8.7 6.7 9.6 12.1l14.1 84.7 84.7 14.1c5.4 .9 10 4.5 12.1 9.6s1.5 10.9-1.6 15.4l-38.5 55c-2.2-.1-4.4-.2-6.7-.2c-23.3 0-45.1 6.2-64 17.1l0-1.1c0-53-43-96-96-96s-96 43-96 96s43 96 96 96c8.1 0 15.9-1 23.4-2.9c-36.6 18.1-63.3 53.1-69.8 94.9l-24.4 17c-4.5 3.2-10.3 3.8-15.4 1.6s-8.7-6.7-9.6-12.1L98.1 317.9 13.4 303.8c-5.4-.9-10-4.5-12.1-9.6s-1.5-10.9 1.6-15.4L52.5 208 2.9 137.2c-3.2-4.5-3.8-10.3-1.6-15.4s6.7-8.7 12.1-9.6L98.1 98.1l14.1-84.7c.9-5.4 4.5-10 9.6-12.1s10.9-1.5 15.4 1.6L208 52.5 278.8 2.9c4.5-3.2 10.3-3.8 15.4-1.6zM144 208a64 64 0 1 1 128 0 64 64 0 1 1 -128 0zM639.9 431.9c0 44.2-35.8 80-80 80l-271.9 0c-53 0-96-43-96-96c0-47.6 34.6-87 80-94.6l0-1.3c0-53 43-96 96-96c34.9 0 65.4 18.6 82.2 46.4c13-9.1 28.8-14.4 45.8-14.4c44.2 0 80 35.8 80 80c0 5.9-.6 11.7-1.9 17.2c37.4 6.7 65.8 39.4 65.8 78.7z"></path></svg></span><h3>Open-Meteo</h3></div><p>Météo du jour, prévisions sur 7 jours, rayonnement solaire</p></div>
+      <div class="card"><div class="row"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"></path></svg></span><h3>PVGIS</h3></div><p>Production estimée selon le lieu, l’orientation et l’inclinaison (Commission européenne)</p></div>
+    </div>
+    <p class="punch">Appelés uniquement par l’API, avec un cache : l’application ne contacte jamais ces services directement.</p></div>
+  <aside class="notes">Pour les données, on a choisi deux services gratuits : Open-Meteo pour la météo et le rayonnement, et PVGIS, de la Commission européenne, pour estimer la production. Ils seront appelés uniquement par notre API, avec un cache, pour que l'application ne contacte jamais ces services. Dédé va maintenant vous montrer l'application.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Dédé</span>
+  <h2>De la maquette à l’application</h2><div class="body">
+    <div class="shots">
+      <figure><img src="media/shot-4.png" alt="Saisie en 3 étapes"><figcaption>Saisie en 3 étapes</figcaption></figure><figure><img src="media/shot-10.png" alt="Tableau de bord"><figcaption>Tableau de bord</figcaption></figure><figure><img src="media/shot-14.png" alt="Fiche de l’installation"><figcaption>Fiche de l’installation</figcaption></figure>
+      <div class="card note">Maquette Figma validée par le PO au Sprint 1, puis reproduite écran par écran.</div>
+    </div></div>
+  <aside class="notes">L'application suit la maquette Figma que le PO a validée au Sprint 1. On l'a reproduite écran par écran : la saisie de l'installation en trois étapes, le tableau de bord, et la fiche de l'installation. La même base de code tourne sur téléphone et sur le web, je vais vous montrer les deux.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF" data-autoslide="20000">
+  <span class="speaker">Dédé</span>
+  <h2>Démo : sur téléphone</h2><div class="body">
+    <div class="phone-demo">
+      <div class="phone"><video data-autoplay muted playsinline src="media/demo-telephone.mp4"></video></div>
+      <ol class="steps"><li class="on">L’adresse</li><li class="on">Les panneaux</li><li class="on">Les finances</li><li>Le tableau de bord</li><li>La fiche</li></ol>
+    </div></div>
+  <aside class="notes">Voici l'application au format téléphone. On renseigne l'adresse, puis les panneaux : le type et le nombre préremplissent la puissance et la surface, et le rendement s'affiche tout de suite. Ensuite les finances : coût, aides et prix de l'électricité. On enregistre, et on arrive sur le tableau de bord puis sur la fiche de l'installation.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF" data-autoslide="20000">
+  <span class="speaker">Dédé</span>
+  <h2>Démo : la même appli sur le web</h2><div class="body">
+    <div class="browser">
+      <div class="browser-bar"><i></i><i></i><i></i><span>localhost:8081</span></div>
+      <video data-autoplay muted playsinline src="media/demo-web.mp4"></video>
+    </div></div>
+  <aside class="notes">Et voici exactement le même code dans un navigateur. On refait la saisie plus vite, puis on passe d'un onglet à l'autre : production, météo et profil. Ces onglets sont encore en construction : ils dépendent des calculs de l'API, prévus pour la suite. Un seul code pour trois plateformes, c'était l'intérêt de React Native.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Dédé</span>
+  <h2>Calculé sur l’appareil</h2><div class="body">
+    <div class="split">
+      <div class="card figure">
+        <h3 class="accent">Rendement des panneaux</h3>
+        <p class="huge">21,1&nbsp;%</p>
+        <p>12 panneaux monocristallins<br>4,8&nbsp;kWc · 22,8&nbsp;m²</p>
+      </div>
+      <ul class="icons">
+        <li><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 384 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M64 0C28.7 0 0 28.7 0 64L0 448c0 35.3 28.7 64 64 64l256 0c35.3 0 64-28.7 64-64l0-384c0-35.3-28.7-64-64-64L64 0zM96 64l192 0c17.7 0 32 14.3 32 32l0 32c0 17.7-14.3 32-32 32L96 160c-17.7 0-32-14.3-32-32l0-32c0-17.7 14.3-32 32-32zm32 160a32 32 0 1 1 -64 0 32 32 0 1 1 64 0zM96 352a32 32 0 1 1 0-64 32 32 0 1 1 0 64zM64 416c0-17.7 14.3-32 32-32l96 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-96 0c-17.7 0-32-14.3-32-32zM192 256a32 32 0 1 1 0-64 32 32 0 1 1 0 64zm32 64a32 32 0 1 1 -64 0 32 32 0 1 1 64 0zm64-64a32 32 0 1 1 0-64 32 32 0 1 1 0 64zm32 64a32 32 0 1 1 -64 0 32 32 0 1 1 64 0zM288 448a32 32 0 1 1 0-64 32 32 0 1 1 0 64z"></path></svg></span>Rendement et investissement net calculés sans réseau</li>
+        <li><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480L40 480c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"></path></svg></span>Si l’API ne répond pas, l’appli le dit et affiche ce qu’elle sait</li>
+      </ul>
+    </div></div>
+  <aside class="notes">Dans la démo, l'API n'était pas lancée, et l'application continue de fonctionner. Le rendement, ici 21,1 % pour douze panneaux monocristallins, et l'investissement net sont calculés directement sur l'appareil. Quand le serveur ne répond pas, l'application l'indique clairement et affiche seulement les valeurs qu'elle peut calculer elle-même.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Dédé</span>
+  <h2>La vie privée dès le départ</h2><div class="body">
+    <div class="rows">
+      <div class="card row"><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 384 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M215.7 499.2C267 435 384 279.4 384 192C384 86 298 0 192 0S0 86 0 192c0 87.4 117 243 168.3 307.2c12.3 15.3 35.1 15.3 47.4 0zM192 128a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"></path></svg></span><div><h3>Position arrondie à environ 1 km</h3><p>On ne garde pas l’adresse exacte du domicile en coordonnées.</p></div></div><div class="card row"><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"></path></svg></span><div><h3>Installation enregistrée sur l’appareil</h3><p>Rien n’est envoyé à un serveur de l’entreprise.</p></div></div><div class="card row"><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M256 0c4.6 0 9.2 1 13.4 2.9L457.7 82.8c22 9.3 38.4 31 38.3 57.2c-.5 99.2-41.3 280.7-213.6 363.2c-16.7 8-36.1 8-52.8 0C57.3 420.7 16.5 239.2 16 140c-.1-26.2 16.3-47.9 38.3-57.2L242.7 2.9C246.8 1 251.4 0 256 0zm0 66.8l0 378.1C394 378 431.1 230.1 432 141.4L256 66.8s0 0 0 0z"></path></svg></span><div><h3>Services externes appelés par l’API</h3><p>Le téléphone ne contacte jamais Open-Meteo ni PVGIS.</p></div></div>
+    </div></div>
+  <aside class="notes">Nous avons pensé au RGPD dès le départ. La position est arrondie à environ un kilomètre. L'installation est enregistrée sur l'appareil, rien ne part sur un serveur de l'entreprise. Et les services externes passent par notre API, pas par le téléphone. Malikath va conclure avec le bilan.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Malikath</span>
+  <h2>D’autres difficultés</h2><div class="body">
+    <div class="grid three">
+      <div class="card"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M105.1 202.6c7.7-21.8 20.2-42.3 37.8-59.8c62.5-62.5 163.8-62.5 226.3 0L386.3 160 352 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l111.5 0c0 0 0 0 0 0l.4 0c17.7 0 32-14.3 32-32l0-112c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 35.2L414.4 97.6c-87.5-87.5-229.3-87.5-316.8 0C73.2 122 55.6 150.7 44.8 181.4c-5.9 16.7 2.9 34.9 19.5 40.8s34.9-2.9 40.8-19.5zM39 289.3c-5 1.5-9.8 4.2-13.7 8.2c-4 4-6.7 8.8-8.1 14c-.3 1.2-.6 2.5-.8 3.8c-.3 1.7-.4 3.4-.4 5.1L16 432c0 17.7 14.3 32 32 32s32-14.3 32-32l0-35.1 17.6 17.5c0 0 0 0 0 0c87.5 87.4 229.3 87.4 316.7 0c24.4-24.4 42.1-53.1 52.9-83.8c5.9-16.7-2.9-34.9-19.5-40.8s-34.9 2.9-40.8 19.5c-7.7 21.8-20.2 42.3-37.8 59.8c-62.5 62.5-163.8 62.5-226.3 0l-.1-.1L125.6 352l34.4 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L48.4 288c-1.6 0-3.2 .1-4.8 .3s-3.1 .5-4.6 1z"></path></svg></span><h3>Des demandes qui changent</h3><p>Une page de connexion demandée alors que les données restent sur l’appareil</p></div><div class="card"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M152.1 38.2c9.9 8.9 10.7 24 1.8 33.9l-72 80c-4.4 4.9-10.6 7.8-17.2 7.9s-12.9-2.4-17.6-7L7 113C-2.3 103.6-2.3 88.4 7 79s24.6-9.4 33.9 0l22.1 22.1 55.1-61.2c8.9-9.9 24-10.7 33.9-1.8zm0 160c9.9 8.9 10.7 24 1.8 33.9l-72 80c-4.4 4.9-10.6 7.8-17.2 7.9s-12.9-2.4-17.6-7L7 273c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l22.1 22.1 55.1-61.2c8.9-9.9 24-10.7 33.9-1.8zM224 96c0-17.7 14.3-32 32-32l224 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-224 0c-17.7 0-32-14.3-32-32zm0 160c0-17.7 14.3-32 32-32l224 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-224 0c-17.7 0-32-14.3-32-32zM160 416c0-17.7 14.3-32 32-32l288 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-288 0c-17.7 0-32-14.3-32-32zM48 368a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"></path></svg></span><h3>Un tableau en décalage</h3><p>Des tickets fermés alors que le code n’était pas fusionné</p></div><div class="card"><span class="dot "><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480L40 480c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"></path></svg></span><h3>Une CI incomplète</h3><p>Les tests de l’API n’étaient pas lancés</p></div>
+    </div></div>
+  <aside class="notes">Au-delà de l'estimation, on a eu d'autres difficultés. Le PO a demandé une connexion sécurisée alors que les données restent sur l'appareil. Notre tableau n'était pas toujours à jour, avec des tickets fermés trop tôt. Et la CI ne lançait pas les tests de l'API.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Malikath</span>
+  <h2>Ce que nous en retenons</h2><div class="body">
+    <div class="grid two">
+      <div class="card row green"><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 384 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M272 384c9.6-31.9 29.5-59.1 49.2-86.2c0 0 0 0 0 0c5.2-7.1 10.4-14.2 15.4-21.4c19.8-28.5 31.4-63 31.4-100.3C368 78.8 289.2 0 192 0S16 78.8 16 176c0 37.3 11.6 71.9 31.4 100.3c5 7.2 10.2 14.3 15.4 21.4c0 0 0 0 0 0c19.8 27.1 39.7 54.4 49.2 86.2l160 0zM192 512c44.2 0 80-35.8 80-80l0-16-160 0 0 16c0 44.2 35.8 80 80 80zM112 176c0 8.8-7.2 16-16 16s-16-7.2-16-16c0-61.9 50.1-112 112-112c8.8 0 16 7.2 16 16s-7.2 16-16 16c-44.2 0-80 35.8-80 80z"></path></svg></span><p class="strong">Estimer à partir du temps réellement disponible, dès le départ</p></div><div class="card row "><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 384 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M272 384c9.6-31.9 29.5-59.1 49.2-86.2c0 0 0 0 0 0c5.2-7.1 10.4-14.2 15.4-21.4c19.8-28.5 31.4-63 31.4-100.3C368 78.8 289.2 0 192 0S16 78.8 16 176c0 37.3 11.6 71.9 31.4 100.3c5 7.2 10.2 14.3 15.4 21.4c0 0 0 0 0 0c19.8 27.1 39.7 54.4 49.2 86.2l160 0zM192 512c44.2 0 80-35.8 80-80l0-16-160 0 0 16c0 44.2 35.8 80 80 80zM112 176c0 8.8-7.2 16-16 16s-16-7.2-16-16c0-61.9 50.1-112 112-112c8.8 0 16 7.2 16 16s-7.2 16-16 16c-44.2 0-80 35.8-80 80z"></path></svg></span><p class="strong">Comparer le tableau au code fusionné à chaque sprint</p></div><div class="card row "><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 384 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M272 384c9.6-31.9 29.5-59.1 49.2-86.2c0 0 0 0 0 0c5.2-7.1 10.4-14.2 15.4-21.4c19.8-28.5 31.4-63 31.4-100.3C368 78.8 289.2 0 192 0S16 78.8 16 176c0 37.3 11.6 71.9 31.4 100.3c5 7.2 10.2 14.3 15.4 21.4c0 0 0 0 0 0c19.8 27.1 39.7 54.4 49.2 86.2l160 0zM192 512c44.2 0 80-35.8 80-80l0-16-160 0 0 16c0 44.2 35.8 80 80 80zM112 176c0 8.8-7.2 16-16 16s-16-7.2-16-16c0-61.9 50.1-112 112-112c8.8 0 16 7.2 16 16s-7.2 16-16 16c-44.2 0-80 35.8-80 80z"></path></svg></span><p class="strong">Écrire les décisions dans des ADR et les comptes rendus</p></div><div class="card row green"><span class="dot green"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 384 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M272 384c9.6-31.9 29.5-59.1 49.2-86.2c0 0 0 0 0 0c5.2-7.1 10.4-14.2 15.4-21.4c19.8-28.5 31.4-63 31.4-100.3C368 78.8 289.2 0 192 0S16 78.8 16 176c0 37.3 11.6 71.9 31.4 100.3c5 7.2 10.2 14.3 15.4 21.4c0 0 0 0 0 0c19.8 27.1 39.7 54.4 49.2 86.2l160 0zM192 512c44.2 0 80-35.8 80-80l0-16-160 0 0 16c0 44.2 35.8 80 80 80zM112 176c0 8.8-7.2 16-16 16s-16-7.2-16-16c0-61.9 50.1-112 112-112c8.8 0 16 7.2 16 16s-7.2 16-16 16c-44.2 0-80 35.8-80 80z"></path></svg></span><p class="strong">Montrer quelque chose qui marche au PO à chaque séance</p></div>
+    </div></div>
+  <aside class="notes">Ce qu'on retient : estimer à partir du temps vraiment disponible, dès le départ. Comparer le tableau au code fusionné à chaque sprint. Écrire nos décisions dans des ADR et des comptes rendus. Et montrer quelque chose qui marche au PO à chaque séance.</aside>
+</section>
+
+<section class="" data-background-color="#FFFFFF">
+  <span class="speaker">Malikath</span>
+  <h2>La suite : comptes et abonnement</h2><div class="body">
+    <div class="next">
+      <div class="login" aria-label="Maquette de la page de connexion">
+        <div class="login-sun"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"></path></svg></div>
+        <p class="login-title">Connexion</p>
+        <label>E-mail<span class="field">vous@exemple.fr</span></label>
+        <label>Mot de passe<span class="field">••••••••</span></label>
+        <span class="forgot">Mot de passe oublié ?</span>
+        <span class="btn">Se connecter</span>
+        <span class="create">Créer un compte</span>
+      </div>
+      <div>
+        <ol class="plan">
+          <li><span class="t"><b>Compte</b> avec e-mail et mot de passe</span><span class="ref">#5</span></li>
+          <li><span class="t"><b>Connexion</b> et mot de passe oublié par e-mail</span><span class="ref">#6 · #7</span></li>
+          <li><span class="t"><b>Abonnement</b> : souscrire, consulter, résilier</span><span class="ref">#56 · #57</span></li>
+          <li><span class="t"><b>Toujours prévu</b> : relier l’API, calculs avec PVGIS</span><span class="ref">#50</span></li>
+        </ol>
+        <p class="aside">Seuls l’e-mail et l’abonnement vont sur le serveur : les installations restent sur l’appareil (ADR-008).</p>
+        <p class="thanks-line">Merci ! Des questions ?</p>
+      </div>
+    </div></div>
+  <aside class="notes">La suite, c'est une page de connexion avec e-mail et mot de passe oublié par e-mail, puis un abonnement. Seuls l'e-mail et l'abonnement iront sur le serveur : les installations restent sur l'appareil. Les tickets sont prêts. Merci de votre attention, avez-vous des questions ?</aside>
+</section>
+</div></div>
+<script src="assets/reveal/reveal.js"></script>
+<script src="assets/reveal/notes.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280, height: 720, margin: 0.04, center: false,
+    hash: false, controls: true, progress: true, slideNumber: 'c/t',
+    transition: 'fade', backgroundTransition: 'fade',
+    autoSlide: 20000, autoSlideStoppable: true, loop: false,
+    plugins: [RevealNotes],
+  });
+</script>
+</body>
+</html>

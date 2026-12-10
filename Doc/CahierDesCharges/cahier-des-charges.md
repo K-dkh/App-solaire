@@ -2,9 +2,9 @@
 
 - **Projet :** App-solaire, application de calcul de rendement solaire
 - **UCE :** Processus du développement logiciel (Master ILSEN, S1)
-- **Version :** 0.2
-- **Date :** 06/11/2026
-- **Statut :** Brouillon, mis à jour après le compte rendu n°3. Certains points restent à valider avec le Product Owner
+- **Version :** 0.3
+- **Date :** 10/12/2026
+- **Statut :** Brouillon, mis à jour le 10/12/2026 pour les comptes et l'abonnement (ADR-008). Certains points restent à valider avec le Product Owner
 - **Auteurs :** Equipe Dev
 
 > Les éléments marqués **[À valider PO]** sont des hypothèses de l'équipe qui doivent être confirmées lors d'une prochaine réunion.
@@ -15,6 +15,7 @@
 |---|---|---|
 | 0.1 | 05/10/2026 | Ébauche initiale. |
 | 0.2 | 06/11/2026 | Prise en compte du compte rendu n°3 : données clients chiffrées sur l'appareil (ADR-006), API externes (ADR-007), consommation simulée, version web, hébergement. |
+| 0.3 | 10/12/2026 | Page de connexion avec e-mail et mot de passe oublié, abonnement (F-01, F-03) : comptes sur le serveur limités à l'identité et à l'abonnement (ADR-008). Le paiement de l'abonnement entre dans le périmètre. |
 
 ---
 
@@ -100,14 +101,15 @@ Délai de rentabilité  = Coût de l'installation (€) / Économies annuelles (
 
 Priorités selon la méthode MoSCoW : **M** = Must (indispensable), **S** = Should (important), **C** = Could (souhaitable), **W** = Won't (pas pour cette version).
 
-> La [liste des fonctionnalités](liste-fonctionnalites.md) et les tickets FCT-01 à FCT-06 décrivent encore des comptes sur un serveur. Ils seront alignés sur cette version après la réponse du PO sur le multi-appareil (section 10).
+> Depuis le 10/12/2026, les comptes sont sur le serveur, limités à l'identité et à l'abonnement (ADR-008). Les données des installations restent sur l'appareil (ADR-006). La [liste des fonctionnalités](liste-fonctionnalites.md) et les tickets FCT-01 à FCT-03, FCT-29 et FCT-30 suivent cette version.
 
 ### 4.1 Profil utilisateur
 
 | ID | Exigence | Priorité |
 |---|---|---|
-| F-01 | L'utilisateur peut créer un profil local protégé par un code, sans compte sur un serveur (ADR-006). **[À valider PO]** | M |
+| F-01 | L'utilisateur crée un compte avec son e-mail et un mot de passe, se connecte depuis une page de connexion et peut réinitialiser son mot de passe par e-mail. Le compte ne contient que l'identité et l'abonnement : les données de l'installation restent sur l'appareil (ADR-006, ADR-008). **[À valider PO]** | M |
 | F-02 | L'utilisateur peut modifier ou supprimer son profil et ses données, et les exporter dans un fichier chiffré (RGPD). | S |
+| F-03 | L'utilisateur peut souscrire un abonnement, le consulter et le résilier. Le paiement passe par un prestataire : l'entreprise ne stocke aucune donnée bancaire (ADR-008). **[À valider PO : formules, prix, fonctionnalités réservées]** | S |
 
 ### 4.2 Installation
 
@@ -159,8 +161,8 @@ Priorités selon la méthode MoSCoW : **M** = Must (indispensable), **S** = Shou
 |---|---|---|
 | NF-01 | Ergonomie | Interface simple, compréhensible par un utilisateur non technique, unités explicites (kWh, €, années). |
 | NF-02 | Plateformes | Application disponible sur Android, iOS et web. |
-| NF-03 | Sécurité | Données clients chiffrées sur l'appareil, avec une clé protégée par le code de l'utilisateur et, sur téléphone, par le coffre sécurisé (Android Keystore, iOS Keychain). Communications chiffrées (HTTPS). Données accessibles uniquement au client : l'entreprise ne peut pas les lire. |
-| NF-04 | RGPD | Données personnelles minimales, consentement explicite, droit d'accès et de suppression. L'entreprise ne conserve aucune donnée client. |
+| NF-03 | Sécurité | Données clients chiffrées sur l'appareil, avec une clé protégée par le code de l'utilisateur et, sur téléphone, par le coffre sécurisé (Android Keystore, iOS Keychain). Communications chiffrées (HTTPS). Données accessibles uniquement au client : l'entreprise ne peut pas les lire. Mots de passe hachés (BCrypt), jeton de connexion à durée limitée gardé dans le coffre sécurisé. |
+| NF-04 | RGPD | Données personnelles minimales, consentement explicite, droit d'accès et de suppression. L'entreprise ne conserve que l'e-mail, le mot de passe haché et le statut de l'abonnement (ADR-008), jamais les données des installations. |
 | NF-05 | Performance | Les calculs et l'affichage du tableau de bord prennent moins de 2 secondes. |
 | NF-06 | Disponibilité | L'application reste consultable si l'API météo externe est indisponible (dernières données en cache). |
 | NF-07 | Qualité | Code commenté en anglais, tests unitaires sur les calculs métier, intégration continue. |
@@ -181,8 +183,8 @@ Priorités selon la méthode MoSCoW : **M** = Must (indispensable), **S** = Shou
 ```
 
 - **Front :** application mobile et web multiplateforme (**React Native**, ADR-001).
-- **Back-end :** API REST (**Spring Boot**, ADR-002), qui n'enregistre aucune donnée client. Elle calcule à partir des paramètres reçus et appelle seule les services externes (ADR-007).
-- **Données :** données clients stockées et chiffrées sur l'appareil (ADR-006). Production et consommation simulées. Le besoin d'une base de données côté API reste à réviser (ADR-005).
+- **Back-end :** API REST (**Spring Boot**, ADR-002), qui n'enregistre que les comptes et les abonnements (ADR-008). Elle calcule à partir des paramètres reçus et appelle seule les services externes (ADR-007).
+- **Données :** données clients stockées et chiffrées sur l'appareil (ADR-006). Production et consommation simulées. Une base de données côté API (ADR-005) conserve les comptes et les abonnements.
 - **Hébergement :** aucun budget défini. L'API tourne en local ou sur un hébergement gratuit pour les démos.
 
 ---
@@ -202,7 +204,7 @@ Priorités selon la méthode MoSCoW : **M** = Must (indispensable), **S** = Shou
 ## 8. Hors périmètre
 
 - Connexion à de vrais équipements (onduleurs, compteurs Linky).
-- Vente, paiement ou devis en ligne.
+- Vente et devis en ligne. Le paiement en ligne se limite à l'abonnement (F-03).
 - Gestion commerciale interne de l'entreprise (CRM, facturation).
 - Application desktop **[À valider PO]**.
 - Stockage des données clients sur un serveur et synchronisation automatique entre appareils **[À valider PO]**.
@@ -239,3 +241,4 @@ Priorités selon la méthode MoSCoW : **M** = Must (indispensable), **S** = Shou
 5. **Revente :** faut-il gérer la revente du surplus d'électricité (tarif de rachat) dans le calcul des économies ?
 6. **Multi-installations :** un client peut-il avoir plusieurs installations ?
 7. **Météo manuelle :** l'utilisateur doit-il aussi pouvoir saisir la météo à la main ?
+8. **Abonnement :** quelles formules, à quel prix, et quelles fonctionnalités sont réservées aux abonnés ? Comment le concilier avec la contrainte « aucun coût supplémentaire pour les clients » (section 7) ?
