@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import {
   BackHeader,
@@ -33,6 +33,22 @@ const toInput = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',
 
 /** Installation setup in 3 steps (FCT-10, FCT-11, FCT-12), as in the mock-up. */
 export default function InstallationSetupScreen() {
+  const { isLoading } = useInstallation();
+
+  // Bug fix: when this screen is the first one opened (deep link, web refresh),
+  // the installation is still being read from the device. The form only reads it
+  // once, when it is created, so we wait for the end of the loading before showing it.
+  if (isLoading) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator color={colors.amber} size="large" />
+      </View>
+    );
+  }
+  return <InstallationSetupForm />;
+}
+
+function InstallationSetupForm() {
   const router = useRouter();
   const { installation, save } = useInstallation();
   // FCT-13: the same 3 steps are used to edit an existing installation.
@@ -272,6 +288,7 @@ export default function InstallationSetupScreen() {
 }
 
 const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   row: { flexDirection: 'row', gap: 10 },
   half: { flex: 1 },
   hint: { fontSize: 12, color: colors.slate },
