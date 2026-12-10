@@ -133,9 +133,22 @@ interface InputFieldProps {
   error?: string;
   hint?: string;
   keyboardType?: KeyboardTypeOptions;
+  /** Hides the typed characters (passwords). */
+  secureTextEntry?: boolean;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 }
 
-export function InputField({ label, value, onChangeText, placeholder, error, hint, keyboardType }: InputFieldProps) {
+export function InputField({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  error,
+  hint,
+  keyboardType,
+  secureTextEntry,
+  autoCapitalize,
+}: InputFieldProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -146,6 +159,9 @@ export function InputField({ label, value, onChangeText, placeholder, error, hin
         placeholder={placeholder}
         placeholderTextColor="#9CA3AF"
         keyboardType={keyboardType}
+        secureTextEntry={secureTextEntry}
+        autoCapitalize={autoCapitalize}
+        autoCorrect={secureTextEntry ? false : undefined}
         accessibilityLabel={label}
       />
       {error ? (
