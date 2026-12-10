@@ -6,12 +6,12 @@ Le client, une entreprise qui installe des panneaux photovoltaïques, veut propo
 
 ## État du projet
 
-Le projet se déroule en **4 sprints**, un par séance de TP de 3 h, après le lancement (17/09) et le cadrage (Sprint 0, 05/10). Chaque sprint offre 12 h à l'équipe de 4.
+Le projet se déroule en **4 sprints**, un par séance de TP de 3 h, après le lancement (17/09) et le cadrage (Sprint 0, 05/10). Le projet tient en 15 h par personne : 5 séances de travail de 3 h (Sprint 0 et Sprints 1 à 4), soit 12 h par sprint pour l'équipe de 4.
 
 - **Sprint 1 (13/10) : terminé.** Réunion avec le PO, cahier des charges v0.2, ADR, validation de la maquette.
 - **Sprint 2 (06/11) : terminé.** Backlog et tickets, stratégie et plan de test, initialisation de l'application (Expo) et de l'API (Spring Boot).
 - **Sprint 3 (09/11) : terminé.** Saisie et fiche de l'installation (front et API), tests automatisés du front, replanification. Démo validée par le PO.
-- **Sprint 4 (sprint final, date à confirmer) : à venir.** Lien entre l'application et l'API, page de connexion sécurisée, calculs de l'API, présentation finale et rétrospective.
+- **Sprint 4 (10/12, sprint final) : en cours.** Lien entre l'application et l'API, page de connexion sécurisée, calculs de l'API, présentation finale et rétrospective.
 
 Le détail (tickets, heures, budget, vue par sprint) est dans le [Project « Scrum »](https://github.com/users/K-dkh/projects/3).
 

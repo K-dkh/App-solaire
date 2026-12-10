@@ -62,7 +62,7 @@
 
 ## Révision du 09/11/2026 : capacité réelle
 
-Le sujet du TP prévoit **une séance de TP par sprint**. Le projet tient en **15 h par personne** (compte rendu n°2), soit 5 séances de 3 h : lancement (17/09), Sprint 0 de cadrage (05/10), puis **Sprint 1 (13/10), Sprint 2 (06/11), Sprint 3 (09/11) et Sprint 4 (sprint final)**. Chaque sprint offre **12 h**, soit 48 h pour les 4 sprints. L'estimation v0.5 (137 h, dont 53,5 h pour le MVP) dépassait donc 4 fois la capacité.
+Le sujet du TP prévoit **une séance de TP par sprint**. Le projet tient en **15 h par personne** (compte rendu n°2), soit **5 séances de travail de 3 h** : Sprint 0 de cadrage (05/10), puis **Sprint 1 (13/10), Sprint 2 (06/11), Sprint 3 (09/11) et Sprint 4 (10/12, sprint final)**. Le lancement du 17/09 est la présentation du sujet par le PO : il n'est pas compté. L'équipe de 4 dispose donc de **60 h**, dont **12 h par sprint**. L'estimation v0.5 (137 h, dont 53,5 h pour le MVP) dépassait 4 fois la capacité des 4 sprints (48 h).
 
 Le Sprint 2 a montré qu'avec un usage intensif de l'IA, une fonctionnalité de l'application prend de 0,5 à 2 h, relecture comprise. Toutes les fonctionnalités ont été ré-estimées sur cette base (colonne **Révisé**). La colonne **Sprint** indique le sprint où la fonctionnalité a été réalisée, ou celui où elle est prévue. « Backlog » signifie qu'elle n'a pas pu entrer dans les 4 sprints : elle fait partie des perspectives de la présentation finale. Les colonnes de la v0.5 sont conservées pour garder l'historique.
 
@@ -71,7 +71,11 @@ Le Sprint 2 a montré qu'avec un usage intensif de l'IA, une fonctionnalité de 
 | Fonctionnalités (28) | 28,75 h |
 | Pilotage du projet, tâches techniques et anomalies (tickets SP, S0, S4 et bugs) | 31,25 h |
 | **Total du backlog** | **60 h** |
-| Passé sur les 3 sprints (au 09/11) | 33 h |
+| Passé sur les Sprints 1 à 3 (au 09/11) | 33 h |
+| Reste à faire au Sprint 4 | 12 h |
+| **Total prévu à la fin du projet** | **45 h, soit environ 11 h par personne** |
+
+Les tickets restés dans le backlog sont présentés comme perspectives. Le plafond de 15 h par personne est donc respecté.
 
 | Priorité | Nb | Révisé (h) |
 |---|---|---:|
