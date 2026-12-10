@@ -1,7 +1,7 @@
 # Liste des fonctionnalités : App-solaire
 
-- **Version :** 0.6
-- **Date :** 09/11/2026 (v0.5 du 05/10/2026)
+- **Version :** 0.7
+- **Date :** 10/12/2026 (v0.6 du 09/11/2026, v0.5 du 05/10/2026)
 - **Source :** [Cahier des charges](cahier-des-charges.md), section 4
 - **Stack :** application mobile React Native, back-end Spring
 
@@ -30,9 +30,9 @@
 
 | ID | Fonctionnalité | Description | Exigence | Prio | API (h) | Appli (h) | Tests & doc (h) | Total (h) | Sans LLM (h) | **Révisé (h)** | **Sprint** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| FCT-01 | Créer un compte | S'inscrire avec e-mail et mot de passe, et accepter les conditions d'utilisation (consentement RGPD). | F-01 | M | – | 4,5 | 1 | 5,5 | 13 | **1,5** | Sprint 4 |
-| FCT-02 | Se connecter / se déconnecter | Se connecter avec ses identifiants et rester connecté entre deux ouvertures de l'app. | F-01 | M | – | 3,5 | 1 | 4,5 | 10 | **2** | Sprint 4 |
-| FCT-03 | Réinitialiser son mot de passe | Recevoir un e-mail pour choisir un nouveau mot de passe. | F-01 | C | – | 3,5 | 1 | 4,5 | 10 | **1** | Backlog |
+| FCT-01 | Créer un compte | S'inscrire avec e-mail et mot de passe, et accepter les conditions d'utilisation (consentement RGPD). Le compte ne contient que l'identité et l'abonnement (ADR-008). | F-01 | M | – | 4,5 | 1 | 5,5 | 13 | **1,5** | Sprint 4 |
+| FCT-02 | Se connecter / se déconnecter | Page de connexion (e-mail, mot de passe, lien « Mot de passe oublié ? ») ; rester connecté entre deux ouvertures de l'app. | F-01 | M | – | 3,5 | 1 | 4,5 | 10 | **2** | Sprint 4 |
+| FCT-03 | Réinitialiser son mot de passe | Recevoir un e-mail pour choisir un nouveau mot de passe. | F-01 | M | – | 3,5 | 1 | 4,5 | 10 | **1** | À planifier |
 | FCT-04 | Modifier son profil | Consulter et modifier ses informations personnelles. | F-02 | S | – | 2,5 | 1 | 3,5 | 7 | **0,5** | Backlog |
 | FCT-05 | Supprimer son compte | Supprimer son compte et toutes ses données (droit à l'effacement). | F-02 | S | – | 2,5 | 1 | 3,5 | 7 | **0,5** | Backlog |
 | FCT-06 | Télécharger ses données | Exporter ses données personnelles (droit d'accès RGPD). | F-02 | C | – | 2,5 | 1 | 3,5 | 7 | **0,5** | Backlog |
@@ -79,13 +79,25 @@ Les tickets restés dans le backlog sont présentés comme perspectives. Le plaf
 
 | Priorité | Nb | Révisé (h) |
 |---|---|---:|
-| M | 11 | 13,75 |
+| M | 12 | 14,75 |
 | S | 11 | 10,5 |
-| C | 6 | 4,5 |
+| C | 5 | 3,5 |
 
 FCT-01 et FCT-02 (comptes) entrent dans le Sprint 4 : le PO a demandé une page de connexion sécurisée le 09/11 (compte rendu n°5). L'ADR-006 (données uniquement sur l'appareil, sans compte serveur) doit donc être révisée.
 
 Le suivi détaillé (heures passées par sprint, budget à 40 €/h, vues par sprint) est dans le [Project « Scrum »](https://github.com/users/K-dkh/projects/3).
+
+## Ajouts du 10/12/2026 : comptes et abonnement
+
+L'application doit proposer une page de connexion avec e-mail et mot de passe, un « mot de passe oublié » par e-mail et un abonnement. Les comptes sont créés dans l'API, mais ne contiennent que l'identité et l'abonnement : les données des installations restent sur l'appareil ([ADR-008](../ArchitectureDecisionRecords/ADR-App-solaire.md), proposé). FCT-03 passe de C à M, et deux fonctionnalités s'ajoutent, avec une tâche technique :
+
+| ID | Fonctionnalité | Description | Exigence | Prio | **Révisé (h)** | Ticket |
+|---|---|---|---|---|---|---|
+| FCT-29 | Souscrire un abonnement | Choisir une formule et payer via un prestataire de paiement, sans donnée bancaire dans l'API. **[À valider PO]** | F-03 | S | **2,5** | [#56](https://github.com/K-dkh/App-solaire/issues/56) |
+| FCT-30 | Gérer son abonnement | Voir la formule et la date de renouvellement, résilier. | F-03 | S | **1** | [#57](https://github.com/K-dkh/App-solaire/issues/57) |
+| S5-01 | Envoyer les e-mails du compte | Inscription, mot de passe oublié, abonnement ; faux serveur SMTP en démo. | F-01, F-03 | M | **1** | [#58](https://github.com/K-dkh/App-solaire/issues/58) |
+
+Ces ajouts représentent **4,5 h**, ce qui porte le backlog à **64,5 h**. Ils ne sont pas encore placés dans un sprint.
 
 ---
 

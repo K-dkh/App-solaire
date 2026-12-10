@@ -174,3 +174,25 @@ blockquote cite { display: block; margin-top: 28px; font-style: normal; font-siz
 @media (prefers-reduced-motion: reduce) { .present * { animation: none !important; transition: none !important; } }
 
 .reveal .slide-number a { text-decoration: none; color: inherit; }
+
+/* Closing slide: next steps with a mock-up of the login page */
+.next { display: grid; grid-template-columns: 340px 1fr; gap: 72px; align-items: center; }
+.login { border: 1px solid var(--line); border-radius: 28px; padding: 26px 28px; display: flex; flex-direction: column; gap: 12px;
+         box-shadow: 0 16px 40px rgba(0,0,0,.08); font-size: 17px; }
+.login-sun { width: 44px; height: 44px; border-radius: 12px; background: #FEF3DC; color: var(--amber); display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto; }
+.login-title { text-align: center; font-weight: 600; font-size: 22px; margin-bottom: 4px !important; }
+.login label { display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600; }
+.login .field { border: 1px solid #D1D5DB; border-radius: 10px; padding: 9px 12px; font-weight: 400; color: var(--grey); font-size: 16px; }
+.login .forgot { align-self: flex-end; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.login .btn { background: var(--amber); color: #fff; font-weight: 600; text-align: center; border-radius: 12px; padding: 11px; margin-top: 4px; }
+.login .create { text-align: center; font-size: 15px; color: var(--grey); }
+.plan { counter-reset: n; }
+.plan li { counter-increment: n; display: grid; grid-template-columns: 40px 1fr auto; align-items: baseline; gap: 10px; font-size: 24px;
+           padding: 13px 0; border-top: 1px solid var(--line); }
+.plan li::before { content: counter(n); color: var(--amber); font-weight: 700; }
+.plan li .ref { color: var(--grey); font-size: 18px; white-space: nowrap; }
+.plan li .t b { font-weight: 600; }
+.plan + .aside { margin-top: 18px !important; font-size: 19px; }
+.thanks-line { margin-top: 26px !important; font-size: 30px; font-weight: 700; }
+.present .plan li { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+.present .plan li:nth-child(2) { animation-delay: .07s; } .present .plan li:nth-child(3) { animation-delay: .14s; } .present .plan li:nth-child(4) { animation-delay: .21s; }
