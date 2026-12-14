@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as Location from 'expo-location';
 import { screen, userEvent } from '@testing-library/react-native';
 
+import { createInstallation } from '../../services/api';
 import { loadInstallation } from '../../storage/installationStorage';
 import { makeInstallation } from '../helpers/fixtures';
 import { renderApp } from '../helpers/renderApp';
@@ -11,9 +12,17 @@ jest.mock('expo-location', () => ({
   Accuracy: { Low: 2 },
   requestForegroundPermissionsAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
+  geocodeAsync: jest.fn(),
+}));
+// The API is simulated: the screen saves the installation on the server (FCT-07, FCT-10).
+jest.mock('../../services/api', () => ({
+  ...jest.requireActual<typeof import('../../services/api')>('../../services/api'),
+  createInstallation: jest.fn(),
 }));
 const requestPermission = jest.mocked(Location.requestForegroundPermissionsAsync);
 const getPosition = jest.mocked(Location.getCurrentPositionAsync);
+const geocode = jest.mocked(Location.geocodeAsync);
+const createInstallationMock = jest.mocked(createInstallation);
 
 const user = userEvent.setup();
 
@@ -36,6 +45,8 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
   beforeEach(() => {
     requestPermission.mockReset();
     getPosition.mockReset();
+    geocode.mockReset();
+    createInstallationMock.mockReset();
   });
 
   describe('step 1: location (FCT-08)', () => {
@@ -181,7 +192,9 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
       await expect(loadInstallation()).resolves.toBeNull();
     });
 
-    it('TC-07-05: saves the installation on the device and returns to the dashboard', async () => {
+    it('TC-07-05: saves the installation on the server and the device, and returns to the dashboard', async () => {
+      geocode.mockResolvedValueOnce([{ latitude: 43.949, longitude: 4.805, accuracy: 0 }] as Location.LocationGeocodedLocation[]);
+      createInstallationMock.mockResolvedValueOnce({ id: 42 });
       await renderApp('/installation/setup');
       await fillStep1();
       await fillStep2();
@@ -205,13 +218,15 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
         costEur: 9000,
         subsidiesEur: 1000,
         electricityPriceEurPerKwh: 0.25,
+        remoteId: 42,
       });
+      expect(createInstallationMock).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('editing (TC-10-03)', () => {
     it('starts from the saved values and keeps the same installation', async () => {
-      const saved = makeInstallation({ costEur: 9000 });
+      const saved = makeInstallation({ costEur: 9000, remoteId: 42 });
       await renderApp('/installation', { installation: saved });
       await user.press(await screen.findByRole('button', { name: /Modifier mon installation/ }));
 
