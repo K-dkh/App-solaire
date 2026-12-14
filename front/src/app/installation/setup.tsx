@@ -16,9 +16,10 @@ import {
 import { useInstallation } from '../../context/InstallationContext';
 import { computeYieldPct, formatNumber, parseFrenchNumber, roundCoordinates } from '../../domain/calculations';
 import { getPanelType, ORIENTATIONS, PANEL_TYPES } from '../../domain/panelTypes';
-import type { Coordinates, FormErrors, InstallationFormValues, Orientation, PanelTypeId } from '../../domain/types';
+import type { FormErrors, InstallationFormValues, Orientation, PanelTypeId } from '../../domain/types';
 import { EMPTY_FORM, toFormValues, toInstallation, validateInstallation } from '../../domain/validation';
 import { ApiError, createInstallation, saveFinances, updateInstallation } from '../../services/api';
+import { geocodeAddress } from '../../services/geocoding';
 import { colors, radius } from '../../theme';
 
 const STEPS: { label: string; fields: (keyof InstallationFormValues)[] }[] = [
@@ -39,16 +40,6 @@ const API_FIELD_TO_FORM: Record<string, keyof InstallationFormValues> = {
   subsidiesEur: 'subsidiesEur',
   kwhPriceEur: 'electricityPriceEurPerKwh',
 };
-
-/** The API needs coordinates: converts a typed address into rounded coordinates (or null). */
-async function geocodeAddress(address: string): Promise<Coordinates | null> {
-  try {
-    const [found] = await Location.geocodeAsync(address);
-    return found ? roundCoordinates(found) : null;
-  } catch {
-    return null;
-  }
-}
 
 // Orientations offered in the mock-up (a north-facing roof is not worth equipping).
 const FORM_ORIENTATIONS: Orientation[] = ['S', 'SE', 'SW', 'E', 'W'];
@@ -168,14 +159,13 @@ function InstallationSetupForm() {
       // one already saved there. An installation that only exists on the device (saved before the
       // API existed) is created on the server the first time it is saved again. The id is kept if
       // the finances fail, so that a retry does not create a second installation.
-      const remoteId = draft.remoteId ?? createdId.current;
-      if (remoteId === undefined) {
+      draft.remoteId ??= createdId.current;
+      if (draft.remoteId === undefined) {
         const created = await createInstallation(draft);
         createdId.current = created.id;
         draft.remoteId = created.id;
       } else {
-        draft.remoteId = remoteId;
-        await updateInstallation(remoteId, draft);
+        await updateInstallation(draft.remoteId, draft);
       }
       // FCT-10: the finances are saved with their own route.
       await saveFinances(draft.remoteId, draft);
@@ -235,7 +225,12 @@ function InstallationSetupForm() {
           <InputField
             label="Adresse de l'installation"
             value={values.address}
-            onChangeText={(text) => set('address', text)}
+            onChangeText={(text) => {
+              // A new address replaces the position found before: it is geocoded again when saved.
+              set('address', text);
+              set('coordinates', null);
+              setLocationMessage(null);
+            }}
             placeholder="12 rue des Lilas, Avignon 84000"
             error={errors.address}
           />

@@ -32,6 +32,7 @@ class SecurityConfig(
                 authorize("/api/v1/auth/connexion", permitAll)
                 authorize("/api/v1/auth/mot-de-passe-oublie", permitAll)
                 authorize("/api/v1/auth/reinitialiser-mot-de-passe", permitAll)
+                authorize("/api/v1/calculations", permitAll) // stateless, no personal data (ADR-006)
                 authorize("/error", permitAll)
                 authorize("/api/v1/admin/**", hasRole("ADMINISTRATEUR"))
                 authorize("/api/v1/conseiller/**", hasAnyRole("CONSEILLER", "ADMINISTRATEUR"))

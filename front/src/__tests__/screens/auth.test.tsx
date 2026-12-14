@@ -250,6 +250,19 @@ describe('Forgotten password (FCT-03)', () => {
     expect(await screen.findByText('Connexion')).toBeTruthy();
   });
 
+  it('opens on step 2 with the token when the e-mailed link is followed', async () => {
+    serverUp(200);
+    await open('/forgot-password?token=abc_123');
+
+    expect(await screen.findByLabelText('Lien reçu par e-mail')).toHaveDisplayValue('abc_123');
+    await type('Nouveau mot de passe', 'soleil2027');
+    await type('Confirmer le mot de passe', 'soleil2027');
+    await press('Changer mon mot de passe');
+
+    expect(await screen.findByText('Votre mot de passe a été modifié. Vous pouvez vous connecter.')).toBeTruthy();
+    expect(sentBody(0)).toEqual({ token: 'abc_123', nouveauMotDePasse: 'soleil2027' });
+  });
+
   it('says when the server is down', async () => {
     serverDown();
     await open('/forgot-password');

@@ -1,11 +1,20 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AlertBanner, Card, PrimaryButton, Screen, StatCard } from '../../components/ui';
+import { AlertBanner, Card, ChipGroup, PrimaryButton, Screen, StatCard } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useInstallation } from '../../context/InstallationContext';
-import { computeNetCost, computeYieldPct, formatNumber, formatYearsAndMonths } from '../../domain/calculations';
+import {
+  computeNetCost,
+  computeYieldPct,
+  formatNumber,
+  formatYearsAndMonths,
+  SAVINGS_PERIODS,
+  sumSavings,
+} from '../../domain/calculations';
+import type { SavingsPeriodId } from '../../domain/calculations';
 import { useCalculations } from '../../hooks/useCalculations';
 import { colors } from '../../theme';
 
@@ -13,8 +22,9 @@ import { colors } from '../../theme';
 export default function DashboardScreen() {
   const router = useRouter();
   const { installation, isLoading } = useInstallation();
-  const { sessionExpired } = useAuth();
+  const { session, sessionExpired } = useAuth();
   const calc = useCalculations(installation);
+  const [period, setPeriod] = useState<SavingsPeriodId>('year');
 
   if (isLoading) {
     return (
@@ -45,6 +55,11 @@ export default function DashboardScreen() {
           <Feather name="lock" size={14} color={colors.slate} />
           <Text style={styles.privacy}>Votre adresse reste sur votre appareil : seule une position approximative est enregistrée.</Text>
         </View>
+        {session ? null : (
+          <Pressable onPress={() => router.push('/login')} style={styles.link}>
+            <Text style={styles.linkText}>Se connecter ou créer un compte</Text>
+          </Pressable>
+        )}
       </Screen>
     );
   }
@@ -54,6 +69,9 @@ export default function DashboardScreen() {
   const dash = calc.status === 'loading' ? '…' : '—';
   const netCost = computeNetCost(installation.costEur, installation.subsidiesEur);
   const city = installation.address.split(',').pop()?.trim() || 'Ma position';
+  const periodSavings = result?.monthly?.length ? sumSavings(result.monthly, period) : null;
+  const paybackText =
+    result?.paybackLabel || (result?.paybackYears != null ? formatYearsAndMonths(result.paybackYears) : null);
 
   return (
     <Screen>
@@ -103,6 +121,15 @@ export default function DashboardScreen() {
         />
       </View>
 
+      <Card style={styles.payback}>
+        <Text style={styles.cardTitle}>Économies sur une période</Text>
+        <ChipGroup label="Période" options={SAVINGS_PERIODS} value={period} onChange={setPeriod} />
+        <Text style={styles.periodValue}>
+          {periodSavings != null ? `${formatNumber(periodSavings, 0)} €` : dash}
+        </Text>
+        <Text style={styles.cardSub}>Électricité produite et consommée sur place, au prix de votre kWh.</Text>
+      </Card>
+
       <Pressable onPress={() => router.push('/installation')}>
         <Card style={styles.payback}>
           <View style={styles.paybackHeader}>
@@ -113,10 +140,14 @@ export default function DashboardScreen() {
             <Feather name="chevron-right" size={16} color={colors.slate} />
           </View>
           <Text style={styles.cardSub}>
-            {result?.paybackYears != null ? (
+            {result?.paybackYears === 0 ? (
+              <Text style={styles.greenStrong}>{paybackText}</Text>
+            ) : result?.paybackYears != null ? (
               <>
-                Rentabilisé en <Text style={styles.greenStrong}>{formatYearsAndMonths(result.paybackYears)}</Text>
+                Rentabilisé en <Text style={styles.greenStrong}>{paybackText}</Text>
               </>
+            ) : result && paybackText ? (
+              paybackText
             ) : (
               'Le délai de rentabilité s’affichera dès que l’API répondra.'
             )}
@@ -171,6 +202,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 14, fontWeight: '600', color: colors.dark },
   cardSub: { fontSize: 12, color: colors.slate, marginTop: 2 },
   greenStrong: { color: colors.green, fontWeight: '600' },
+  periodValue: { fontSize: 24, fontWeight: '700', color: colors.green },
   link: { alignItems: 'center', paddingVertical: 8 },
   linkText: { color: colors.amber, fontWeight: '600', fontSize: 14 },
 });

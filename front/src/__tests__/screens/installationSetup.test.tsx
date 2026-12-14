@@ -339,8 +339,32 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
       expect(updateInstallationMock).not.toHaveBeenCalled();
       await expect(loadInstallation()).resolves.toMatchObject({ remoteId: 51 });
     });
-  });
-  
+
+    it('applies the same validations as the creation', async () => {
+      await renderApp('/installation/setup', { installation: makeInstallation({ remoteId: 42 }) });
+      await user.press(await screen.findByRole('button', { name: 'Continuer →' }));
+      await user.clear(await screen.findByLabelText('Surface (m²)'));
+      await user.press(continueButton());
+
+      expect(await screen.findByText('Étape 2 sur 3 — Caractéristiques')).toBeOnTheScreen();
+      expect(updateInstallationMock).not.toHaveBeenCalled();
+    });
+
+    it('geocodes a new address typed while editing', async () => {
+      geocode.mockResolvedValueOnce([{ latitude: 48.8566, longitude: 2.3522, accuracy: 0 }] as Location.LocationGeocodedLocation[]);
+      await renderApp('/installation/setup', { installation: makeInstallation({ remoteId: 42 }) });
+      const address = await screen.findByLabelText("Adresse de l'installation");
+      await user.clear(address);
+      await user.type(address, '1 place de l’Hôtel de Ville, Paris');
+      await user.press(continueButton());
+      await user.press(await screen.findByRole('button', { name: 'Continuer →' }));
+      await user.press(await screen.findByRole('button', { name: 'Enregistrer les modifications' }));
+
+      await screen.findByText(/investis \(aides déduites\)/);
+      expect(geocode).toHaveBeenCalledWith('1 place de l’Hôtel de Ville, Paris');
+      await expect(loadInstallation()).resolves.toMatchObject({ coordinates: { latitude: 48.86, longitude: 2.35 } });
+    });
+
     it('shows the saved values when the edit screen is opened directly at start-up', async () => {
       const saved = makeInstallation();
       await renderApp('/installation/setup', { installation: saved });
@@ -348,4 +372,5 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
       expect(await screen.findByText('Modifier mon installation')).toBeOnTheScreen();
       expect(await screen.findByLabelText("Adresse de l'installation")).toHaveDisplayValue(saved.address);
     });
+  });
 });

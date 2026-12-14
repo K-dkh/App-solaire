@@ -17,6 +17,8 @@ data class TableauDeBordResponse(
     val selfConsumptionRatePercent: Double?,
     val netCostEur: Double?,
     val payback: DelaiRentabilite?,
+    /** Production and savings of each month, so the app can show the savings of a period (FCT-23). */
+    val monthly: List<CalculationMonth>,
     /** Ce qui manque pour compléter le tableau de bord : "weather", "production", "finances". */
     val missing: List<String>
 )

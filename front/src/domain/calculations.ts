@@ -53,3 +53,47 @@ export function formatYearsAndMonths(years: number): string {
   }
   return y === 0 ? `${m} mois` : `${yearsText} et ${m} mois`;
 }
+
+/** Periods the user can choose to see the savings (FCT-23). Months are numbered 1 (January) to 12. */
+export type SavingsPeriodId = 'year' | 'spring-summer' | 'autumn-winter' | 'month';
+
+export const SAVINGS_PERIODS: { id: SavingsPeriodId; label: string }[] = [
+  { id: 'year', label: 'Année' },
+  { id: 'spring-summer', label: 'Avril-sept.' },
+  { id: 'autumn-winter', label: 'Oct.-mars' },
+  { id: 'month', label: 'Ce mois-ci' },
+];
+
+/** Months included in a period; "month" is the current month of [today]. */
+export function periodMonths(period: SavingsPeriodId, today: Date = new Date()): number[] {
+  switch (period) {
+    case 'spring-summer':
+      return [4, 5, 6, 7, 8, 9];
+    case 'autumn-winter':
+      return [10, 11, 12, 1, 2, 3];
+    case 'month':
+      return [today.getMonth() + 1];
+    default:
+      return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  }
+}
+
+/**
+ * Sums the monthly savings computed by the API over a period (FCT-23).
+ * Returns null when the API did not give the savings of one of the months.
+ */
+export function sumSavings(
+  monthly: { month: number; savingsEur: number | null }[],
+  period: SavingsPeriodId,
+  today: Date = new Date(),
+): number | null {
+  let total = 0;
+  for (const month of periodMonths(period, today)) {
+    const savings = monthly.find((m) => m.month === month)?.savingsEur;
+    if (savings == null) {
+      return null;
+    }
+    total += savings;
+  }
+  return Math.round(total * 100) / 100;
+}
