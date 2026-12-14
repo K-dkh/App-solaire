@@ -12,6 +12,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
+  /** The e-mail of the account changed (FCT-04). */
+  updateEmail: (email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -41,6 +43,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionExpired(false);
   }, []);
 
+  const updateEmail = useCallback(async (email: string) => {
+    const updated = await auth.updateSessionEmail(email);
+    if (updated) setSession(updated);
+  }, []);
+
   const logout = useCallback(async () => {
     await auth.logout();
     setSession(null);
@@ -48,8 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ session, isLoading, sessionExpired, login, register, logout }),
-    [session, isLoading, sessionExpired, login, register, logout],
+    () => ({ session, isLoading, sessionExpired, login, register, logout, updateEmail }),
+    [session, isLoading, sessionExpired, login, register, logout, updateEmail],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -4,9 +4,12 @@ import {
   API_URL,
   ApiError,
   createInstallation,
+  deleteAccount,
   deleteRemoteInstallation,
+  exportPersonalData,
   clearManualWeather,
   fetchConsumption,
+  fetchProfile,
   fetchRemoteInstallation,
   fetchWeather,
   fetchCalculations,
@@ -16,6 +19,7 @@ import {
   toFinancesRequest,
   toInstallationRequest,
   updateInstallation,
+  updateProfile,
 } from '../../services/api';
 import { login, logout, onSessionExpired } from '../../services/auth';
 import { makeInstallation } from '../helpers/fixtures';
@@ -264,7 +268,7 @@ describe('installation requests (FCT-07, FCT-08, FCT-10)', () => {
   it('asks the user to log in, without calling the API, when there is no session', async () => {
     await expect(createInstallation(installation)).rejects.toMatchObject({
       status: 401,
-      message: 'Connectez-vous pour enregistrer votre installation.',
+      message: 'Connectez-vous pour continuer.',
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -507,5 +511,68 @@ describe('weather (FCT-20 to FCT-23)', () => {
 
     expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations/42/meteo/2026-12-15');
     expect(fetchMock.mock.calls[0][1]?.method).toBe('DELETE');
+  });
+});
+
+describe('account (FCT-04, FCT-05, FCT-06)', () => {
+  const PROFILE = { id: 1, nom: 'Kerene', email: 'kerene@exemple.fr', creeLe: '2026-11-01T10:00:00Z', role: 'CLIENT' };
+
+  beforeEach(async () => {
+    await logout();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ token: 'jwt-123', utilisateur: { email: 'kerene@exemple.fr' } }));
+    await login('kerene@exemple.fr', 'soleil2026');
+    fetchMock.mockReset();
+  });
+
+  it('reads the profile with the JWT of the user', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(PROFILE));
+
+    await expect(fetchProfile()).resolves.toEqual(PROFILE);
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/utilisateurs/me');
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('GET');
+    expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
+  });
+
+  it('changes the name and the e-mail, without the spaces around them', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(PROFILE));
+
+    await updateProfile(' Kerene ', ' kerene@exemple.fr ');
+
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('PUT');
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ nom: 'Kerene', email: 'kerene@exemple.fr' });
+  });
+
+  it('says when the e-mail already belongs to another account', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Cet e-mail est déjà utilisé' }, 409));
+
+    await expect(updateProfile('Kerene', 'autre@exemple.fr')).rejects.toMatchObject({
+      status: 409,
+      message: 'Cet e-mail est déjà utilisé',
+    });
+  });
+
+  it('deletes the account, confirmed by the password', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await expect(deleteAccount('soleil2026')).resolves.toBeUndefined();
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/utilisateurs/me');
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('DELETE');
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ motDePasse: 'soleil2026' });
+  });
+
+  it('says when the password is wrong', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Mot de passe incorrect' }, 403));
+
+    await expect(deleteAccount('mauvais')).rejects.toMatchObject({ status: 403, message: 'Mot de passe incorrect' });
+  });
+
+  it('exports the personal data', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ account: { id: 1 }, installations: [] }));
+
+    await expect(exportPersonalData()).resolves.toEqual({ account: { id: 1 }, installations: [] });
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/utilisateurs/me/export');
   });
 });

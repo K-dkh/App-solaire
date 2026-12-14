@@ -9,6 +9,7 @@ import {
   onSessionExpired,
   register,
   requestPasswordReset,
+  updateSessionEmail,
 } from '../../services/auth';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -100,5 +101,18 @@ describe('account API client (FCT-01, FCT-02, FCT-03)', () => {
     notifySessionExpired();
 
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the session when the e-mail of the account changes', async () => {
+    fetchMock.mockResolvedValueOnce(reply(200, { token: 'abc', utilisateur: { email: 'kerene@exemple.fr' } }));
+    await login('kerene@exemple.fr', 'soleil2026');
+
+    await expect(updateSessionEmail(' Nouveau@Exemple.fr ')).resolves.toEqual({ email: 'nouveau@exemple.fr', token: 'abc' });
+
+    await expect(loadSession()).resolves.toEqual({ email: 'nouveau@exemple.fr', token: 'abc' });
+  });
+
+  it('has no session to update when nobody is logged in', async () => {
+    await expect(updateSessionEmail('nouveau@exemple.fr')).resolves.toBeNull();
   });
 });

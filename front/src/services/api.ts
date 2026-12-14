@@ -97,7 +97,7 @@ async function authorizedRequest<T>(
 ): Promise<T> {
   const session = await loadSession();
   if (!session) {
-    throw new ApiError(401, 'Connectez-vous pour enregistrer votre installation.');
+    throw new ApiError(401, 'Connectez-vous pour continuer.');
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -265,4 +265,33 @@ export function saveManualWeather(remoteId: number, date: string, weather: Manua
 /** FCT-23: gives back the automatic forecast for a day. */
 export async function clearManualWeather(remoteId: number, date: string): Promise<void> {
   await authorizedRequest('DELETE', `/installations/${remoteId}/meteo/${date}`);
+}
+
+/** The account of the logged-in user (FCT-04). */
+export interface Profile {
+  id: number;
+  nom: string;
+  email: string;
+  creeLe: string;
+  role: string;
+}
+
+/** FCT-04: reads the profile. */
+export function fetchProfile(): Promise<Profile> {
+  return authorizedRequest('GET', '/utilisateurs/me');
+}
+
+/** FCT-04: changes the name and the e-mail (the e-mail must not belong to another account: 409). */
+export function updateProfile(nom: string, email: string): Promise<Profile> {
+  return authorizedRequest('PUT', '/utilisateurs/me', { nom: nom.trim(), email: email.trim() });
+}
+
+/** FCT-05: deletes the account, its installations and their data for good. The password confirms it (403 if wrong). */
+export async function deleteAccount(password: string): Promise<void> {
+  await authorizedRequest('DELETE', '/utilisateurs/me', { motDePasse: password });
+}
+
+/** FCT-06: every personal data of the account (GDPR right of access), as the API sends it. */
+export function exportPersonalData(): Promise<unknown> {
+  return authorizedRequest('GET', '/utilisateurs/me/export');
 }

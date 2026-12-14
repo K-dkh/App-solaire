@@ -18,6 +18,7 @@ export default function RootLayout() {
             <Stack.Screen name="installation/setup" />
             <Stack.Screen name="installation/index" />
             <Stack.Screen name="installation/consommation" />
+            <Stack.Screen name="compte" />
             <Stack.Screen name="login" />
             <Stack.Screen name="register" />
             <Stack.Screen name="forgot-password" />

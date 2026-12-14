@@ -101,6 +101,17 @@ export async function loadSession(): Promise<Session | null> {
   }
 }
 
+/** The user changed the e-mail of the account: the session saved on the device shows the new one. */
+export async function updateSessionEmail(email: string): Promise<Session | null> {
+  const session = await loadSession();
+  if (!session) {
+    return null;
+  }
+  const updated = { ...session, email: normalizeEmail(email) };
+  await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(updated));
+  return updated;
+}
+
 type SessionExpiredListener = () => void;
 const sessionExpiredListeners = new Set<SessionExpiredListener>();
 

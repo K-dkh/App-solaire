@@ -35,6 +35,16 @@ export const SIMULATED_CONSUMPTION = {
   annualKwh: 4000,
 };
 
+/** The account of the logged-in user, as the API answers it. */
+export const PROFILE = { id: 1, nom: 'Kerene', email: 'kerene@exemple.fr', creeLe: '2026-11-01T10:00:00Z', role: 'CLIENT' };
+
+/** The personal data export, as the API answers it. */
+export const EXPORT = {
+  exportedAt: '2026-12-14T15:00:00Z',
+  account: { id: 1, email: 'kerene@exemple.fr', nom: 'Kerene', role: 'CLIENT', gdprConsent: true },
+  installations: [],
+};
+
 /** A forecast of 7 days starting today, as the API answers it. */
 export function makeWeather(overrides: Partial<{ stale: boolean; days: WeatherDay[] }> = {}) {
   const days: WeatherDay[] = Array.from({ length: 7 }, (_, index) => {
@@ -125,6 +135,12 @@ export async function renderApp(
         return json({ source: 'saisie', monthlyKwh, annualKwh: monthlyKwh.reduce((a, b) => a + b, 0) });
       }
       return json(consumption);
+    }
+    if (url.endsWith('/utilisateurs/me/export')) {
+      return json(EXPORT);
+    }
+    if (url.endsWith('/utilisateurs/me') && init?.method !== 'DELETE') {
+      return json(init?.method === 'PUT' ? { ...PROFILE, ...JSON.parse(String(init.body)) } : PROFILE);
     }
     if (init?.method === 'DELETE') {
       return Promise.resolve(new Response(null, { status: 204 }));
