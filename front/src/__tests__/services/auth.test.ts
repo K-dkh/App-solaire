@@ -13,6 +13,8 @@ globalThis.fetch = fetchMock as unknown as typeof fetch;
 const reply = (status: number, body?: unknown) =>
   ({ ok: status >= 200 && status < 300, status, json: async () => body }) as Response;
 
+const newAccount = { name: 'Kerene', email: 'kerene@exemple.fr', password: 'soleil2026', gdprConsent: true };
+
 describe('account API client (FCT-01, FCT-02, FCT-03)', () => {
   beforeEach(async () => {
     fetchMock.mockReset();
@@ -39,7 +41,12 @@ describe('account API client (FCT-01, FCT-02, FCT-03)', () => {
 
   it('says when the e-mail already has an account', async () => {
     fetchMock.mockResolvedValueOnce(reply(409));
-    await expect(register('kerene@exemple.fr', 'soleil2026')).rejects.toThrow('Un compte existe déjà avec cet e-mail.');
+    await expect(register(newAccount)).rejects.toThrow('Un compte existe déjà avec cet e-mail.');
+  });
+
+  it('reports invalid sign-up data', async () => {
+    fetchMock.mockResolvedValueOnce(reply(400));
+    await expect(register(newAccount)).rejects.toThrow('Les informations saisies ne sont pas valides.');
   });
 
   it('says when the server is down', async () => {
@@ -55,8 +62,10 @@ describe('account API client (FCT-01, FCT-02, FCT-03)', () => {
   });
 
   it('forgets the session on logout', async () => {
-    fetchMock.mockResolvedValueOnce(reply(201, { email: 'kerene@exemple.fr', token: 'abc' }));
-    await register('kerene@exemple.fr', 'soleil2026');
+    fetchMock.mockResolvedValueOnce(reply(201, { id: 1 }));
+    fetchMock.mockResolvedValueOnce(reply(200, { token: 'abc', utilisateur: { email: 'kerene@exemple.fr' } }));
+    await register(newAccount);
+    await expect(loadSession()).resolves.toEqual({ email: 'kerene@exemple.fr', token: 'abc' });
     await logout();
     await expect(loadSession()).resolves.toBeNull();
   });

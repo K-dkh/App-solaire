@@ -2,13 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 
 import * as auth from '../services/auth';
-import type { Session } from '../services/auth';
+import type { RegisterInput, Session } from '../services/auth';
 
 interface AuthContextValue {
   session: Session | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -30,8 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(await auth.login(email, password));
   }, []);
 
-  const register = useCallback(async (email: string, password: string) => {
-    setSession(await auth.register(email, password));
+  const register = useCallback(async (input: RegisterInput) => {
+    setSession(await auth.register(input));
   }, []);
 
   const logout = useCallback(async () => {

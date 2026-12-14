@@ -8,6 +8,22 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+export const NAME_MAX_LENGTH = 100;
+
+export function validateName(name: string): string | undefined {
+  if (name.trim() === '') {
+    return 'Le nom est obligatoire.';
+  }
+  if (name.trim().length > NAME_MAX_LENGTH) {
+    return `Le nom ne doit pas dépasser ${NAME_MAX_LENGTH} caractères.`;
+  }
+  return undefined;
+}
+
+export function validateConsent(accepted: boolean): string | undefined {
+  return accepted ? undefined : 'Vous devez accepter les conditions pour créer un compte.';
+}
+
 export function validateEmail(email: string): string | undefined {
   if (email.trim() === '') {
     return 'L’e-mail est obligatoire.';

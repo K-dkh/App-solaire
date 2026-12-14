@@ -26,6 +26,7 @@ const sentBody = (call = 0) => JSON.parse(String(fetchMock.mock.calls[call][1]?.
 const user = userEvent.setup();
 const type = (label: string, text: string) => user.type(screen.getByLabelText(label), text);
 const press = (text: string) => user.press(screen.getByText(text));
+const tickConsent = () => user.press(screen.getByRole('checkbox'));
 const pressBack = () => user.press(screen.getByLabelText('Retour'));
 
 async function open(url: string) {
@@ -143,24 +144,36 @@ describe('Sign-up (FCT-01)', () => {
     await type('Confirmer le mot de passe', 'autre');
     await press('Créer mon compte');
 
-    expect(await screen.findByText('L’e-mail n’est pas valide.')).toBeTruthy();
+    expect(await screen.findByText('Le nom est obligatoire.')).toBeTruthy();
+    expect(screen.getByText('Vous devez accepter les conditions pour créer un compte.')).toBeTruthy();
+    expect(screen.getByText('L’e-mail n’est pas valide.')).toBeTruthy();
     expect(screen.getByText('Le mot de passe doit contenir au moins 8 caractères.')).toBeTruthy();
     expect(screen.getByText('Les deux mots de passe ne sont pas identiques.')).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('creates the account and logs the user in', async () => {
-    serverUp(201, { email: 'kerene@exemple.fr', token: 'abc' });
+  it('creates the account, then logs the user in', async () => {
+    serverUp(201, { id: 1, nom: 'Kerene', email: 'kerene@exemple.fr' });
+    serverUp(200, { token: 'abc', utilisateur: { id: 1, nom: 'Kerene', email: 'kerene@exemple.fr' } });
     await open('/register');
     await screen.findByText('Créer mon compte');
 
+    await type('Nom', 'Kerene');
     await type('E-mail', 'kerene@exemple.fr');
     await type('Mot de passe', 'soleil2026');
     await type('Confirmer le mot de passe', 'soleil2026');
+    await tickConsent();
     await press('Créer mon compte');
 
     await waitFor(() => expect(screen).toHavePathname('/'));
-    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/auth/register');
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/auth/inscription');
+    expect(sentBody(0)).toEqual({
+      nom: 'Kerene',
+      email: 'kerene@exemple.fr',
+      motDePasse: 'soleil2026',
+      consentementRgpd: true,
+    });
+    expect(fetchMock.mock.calls[1][0]).toBe('http://localhost:8080/api/v1/auth/connexion');
     await expect(loadSession()).resolves.toEqual({ email: 'kerene@exemple.fr', token: 'abc' });
   });
 
@@ -169,9 +182,11 @@ describe('Sign-up (FCT-01)', () => {
     await open('/register');
     await screen.findByText('Créer mon compte');
 
+    await type('Nom', 'Kerene');
     await type('E-mail', 'kerene@exemple.fr');
     await type('Mot de passe', 'soleil2026');
     await type('Confirmer le mot de passe', 'soleil2026');
+    await tickConsent();
     await press('Créer mon compte');
 
     expect(await screen.findByText('Un compte existe déjà avec cet e-mail.')).toBeTruthy();
