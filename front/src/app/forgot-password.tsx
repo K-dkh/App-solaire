@@ -8,20 +8,20 @@ import {
   validateEmail,
   validatePassword,
   validatePasswordConfirmation,
-  validateResetCode,
+  validateResetToken,
 } from '../domain/authValidation';
 import { AuthError, confirmPasswordReset, requestPasswordReset } from '../services/auth';
 import { colors } from '../theme';
 
-type Errors = { email?: string; code?: string; password?: string; confirmation?: string };
+type Errors = { email?: string; link?: string; password?: string; confirmation?: string };
 
-/** Forgotten password in 2 steps (FCT-03): e-mail, then code received + new password. */
+/** Forgotten password in 2 steps (FCT-03): e-mail, then link received + new password. */
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ email?: string }>();
   const [step, setStep] = useState<1 | 2>(1);
   const [email, setEmail] = useState(params.email ?? '');
-  const [code, setCode] = useState('');
+  const [link, setLink] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [errors, setErrors] = useState<Errors>({});
@@ -32,7 +32,7 @@ export default function ForgotPasswordScreen() {
 
   const clear = (field: keyof Errors) => setErrors((e) => ({ ...e, [field]: undefined }));
 
-  const sendCode = async () => {
+  const sendLink = async () => {
     const emailError = validateEmail(email);
     setErrors({ email: emailError });
     setFormError(null);
@@ -42,7 +42,7 @@ export default function ForgotPasswordScreen() {
     setSending(true);
     try {
       await requestPasswordReset(email);
-      setInfo(`Si un compte existe pour ${email.trim()}, un code à 6 chiffres vient d’y être envoyé.`);
+      setInfo(`Si un compte existe pour ${email.trim()}, un lien de réinitialisation vient d’y être envoyé (valable 30 minutes).`);
       setStep(2);
     } catch (error) {
       setFormError(error instanceof AuthError ? error.message : 'Une erreur est survenue.');
@@ -53,8 +53,7 @@ export default function ForgotPasswordScreen() {
 
   const changePassword = async () => {
     const found: Errors = {
-      email: validateEmail(email),
-      code: validateResetCode(code),
+      link: validateResetToken(link),
       password: validatePassword(password),
       confirmation: validatePasswordConfirmation(password, confirmation),
     };
@@ -65,7 +64,7 @@ export default function ForgotPasswordScreen() {
     }
     setSending(true);
     try {
-      await confirmPasswordReset(email, code, password);
+      await confirmPasswordReset(link, password);
       setDone(true);
     } catch (error) {
       setFormError(error instanceof AuthError ? error.message : 'Une erreur est survenue.');
@@ -98,7 +97,7 @@ export default function ForgotPasswordScreen() {
 
   const footer =
     step === 1 ? (
-      <PrimaryButton title="Recevoir un code" onPress={sendCode} loading={sending} />
+      <PrimaryButton title="Recevoir un lien" onPress={sendLink} loading={sending} />
     ) : (
       <PrimaryButton title="Changer mon mot de passe" onPress={changePassword} loading={sending} />
     );
@@ -106,15 +105,14 @@ export default function ForgotPasswordScreen() {
   return (
     <Screen footer={footer}>
       <BackHeader title="Mot de passe oublié" onBack={back} />
-      <StepProgress step={step} total={2} label={step === 1 ? 'Votre e-mail' : 'Code et nouveau mot de passe'} />
+      <StepProgress step={step} total={2} label={step === 1 ? 'Votre e-mail' : 'Lien et nouveau mot de passe'} />
 
       {formError ? <AlertBanner type="error" message={formError} /> : null}
 
       {step === 1 ? (
         <>
           <Text style={styles.text}>
-            Indiquez l’e-mail de votre compte : nous vous enverrons un code à 6 chiffres pour choisir un nouveau
-            mot de passe.
+            Indiquez l’e-mail de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe.
           </Text>
           <InputField
             label="E-mail"
@@ -136,34 +134,23 @@ export default function ForgotPasswordScreen() {
             }}
             style={styles.linkRight}
           >
-            <Text style={styles.link}>J’ai déjà un code</Text>
+            <Text style={styles.link}>J’ai déjà un lien</Text>
           </Pressable>
         </>
       ) : (
         <>
           {info ? <Text style={styles.text}>{info}</Text> : null}
           <InputField
-            label="E-mail"
-            value={email}
+            label="Lien reçu par e-mail"
+            value={link}
             onChangeText={(text) => {
-              setEmail(text);
-              clear('email');
+              setLink(text);
+              clear('link');
             }}
-            placeholder="vous@exemple.fr"
-            keyboardType="email-address"
+            placeholder="Collez le lien reçu"
             autoCapitalize="none"
-            error={errors.email}
-          />
-          <InputField
-            label="Code reçu par e-mail"
-            value={code}
-            onChangeText={(text) => {
-              setCode(text);
-              clear('code');
-            }}
-            placeholder="123456"
-            keyboardType="number-pad"
-            error={errors.code}
+            hint="Vous pouvez coller le lien en entier."
+            error={errors.link}
           />
           <InputField
             label="Nouveau mot de passe"

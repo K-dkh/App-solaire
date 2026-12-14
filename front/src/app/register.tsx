@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,40 +7,46 @@ import { AlertBanner, BackHeader, InputField, PrimaryButton, Screen } from '../c
 import { useAuth } from '../context/AuthContext';
 import {
   PASSWORD_MIN_LENGTH,
+  validateConsent,
   validateEmail,
+  validateName,
   validatePassword,
   validatePasswordConfirmation,
 } from '../domain/authValidation';
 import { AuthError } from '../services/auth';
 import { colors } from '../theme';
 
-type Errors = { email?: string; password?: string; confirmation?: string };
+type Errors = { name?: string; email?: string; password?: string; confirmation?: string; consent?: string };
 
 /** Sign-up screen (FCT-01), as in the Figma mock-up. */
 export default function RegisterScreen() {
   const router = useRouter();
   const { register } = useAuth();
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   const onSubmit = async () => {
     const found: Errors = {
+      name: validateName(name),
       email: validateEmail(email),
       password: validatePassword(password),
       confirmation: validatePasswordConfirmation(password, confirmation),
+      consent: validateConsent(consent),
     };
     setErrors(found);
     setFormError(null);
-    if (found.email || found.password || found.confirmation) {
+    if (found.name || found.email || found.password || found.confirmation || found.consent) {
       return;
     }
     setSending(true);
     try {
-      await register(email, password);
+      await register({ name, email, password, gdprConsent: consent });
       router.dismissTo('/');
     } catch (error) {
       setFormError(error instanceof AuthError ? error.message : 'Une erreur est survenue.');
@@ -54,6 +61,17 @@ export default function RegisterScreen() {
 
       {formError ? <AlertBanner type="error" message={formError} /> : null}
 
+      <InputField
+        label="Nom"
+        value={name}
+        onChangeText={(text) => {
+          setName(text);
+          setErrors((e) => ({ ...e, name: undefined }));
+        }}
+        placeholder="Votre nom"
+        autoCapitalize="words"
+        error={errors.name}
+      />
       <InputField
         label="E-mail"
         value={email}
@@ -90,6 +108,21 @@ export default function RegisterScreen() {
         error={errors.confirmation}
       />
 
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityLabel="J’accepte le traitement de mes données (RGPD)"
+        accessibilityState={{ checked: consent }}
+        onPress={() => {
+          setConsent((value) => !value);
+          setErrors((e) => ({ ...e, consent: undefined }));
+        }}
+        style={styles.consent}
+      >
+        <Feather name={consent ? 'check-square' : 'square'} size={22} color={colors.amber} />
+        <Text style={styles.consentText}>J’accepte le traitement de mes données (RGPD)</Text>
+      </Pressable>
+      {errors.consent ? <Text style={styles.consentError}>{errors.consent}</Text> : null}
+
       <View style={styles.login}>
         <Text style={styles.muted}>Déjà un compte ?</Text>
         <Pressable onPress={() => router.replace('/login')}>
@@ -101,6 +134,9 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
+  consent: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  consentText: { color: colors.slate, fontSize: 14, flex: 1 },
+  consentError: { color: colors.red, fontSize: 13 },
   login: { flexDirection: 'row', justifyContent: 'center', marginTop: 8 },
   muted: { color: colors.slate, fontSize: 14 },
   link: { color: colors.amber, fontWeight: '600', fontSize: 14 },

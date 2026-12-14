@@ -2,10 +2,13 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   normalizeEmail,
+  validateConsent,
   validateEmail,
+  validateName,
   validatePassword,
   validatePasswordConfirmation,
-  validateResetCode,
+  validateResetToken,
+  extractResetToken,
 } from '../../domain/authValidation';
 
 describe('account form validation (FCT-01, FCT-02, FCT-03)', () => {
@@ -29,9 +32,26 @@ describe('account form validation (FCT-01, FCT-02, FCT-03)', () => {
     expect(validatePasswordConfirmation('soleil2026', 'soleil2025')).toBeDefined();
   });
 
-  it('expects a 6-digit reset code', () => {
-    expect(validateResetCode('123456')).toBeUndefined();
-    expect(validateResetCode('12345')).toBeDefined();
-    expect(validateResetCode('abcdef')).toBeDefined();
+  it('takes the token from a pasted link or from the bare token', () => {
+    expect(extractResetToken(' http://localhost:8081/reinitialiser-mot-de-passe?token=aB-_9&x=1 ')).toBe('aB-_9');
+    expect(extractResetToken('aB-_9xyz')).toBe('aB-_9xyz');
+  });
+
+  it('asks for the link when nothing is pasted', () => {
+    expect(validateResetToken('   ')).toBe('Collez le lien reçu par e-mail.');
+    expect(validateResetToken('aB-_9xyz')).toBeUndefined();
+  });
+});
+
+describe('sign-up name and consent (FCT-01)', () => {
+  it('requires a name of at most 100 characters', () => {
+    expect(validateName('  ')).toBe('Le nom est obligatoire.');
+    expect(validateName('a'.repeat(101))).toBe('Le nom ne doit pas dépasser 100 caractères.');
+    expect(validateName('Kerene')).toBeUndefined();
+  });
+
+  it('requires the GDPR consent', () => {
+    expect(validateConsent(false)).toBe('Vous devez accepter les conditions pour créer un compte.');
+    expect(validateConsent(true)).toBeUndefined();
   });
 });

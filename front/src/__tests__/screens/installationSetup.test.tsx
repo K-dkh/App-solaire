@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as Location from 'expo-location';
 import { screen, userEvent } from '@testing-library/react-native';
 
-import { createInstallation } from '../../services/api';
+import { ApiError, createInstallation, saveFinances } from '../../services/api';
 import { loadInstallation } from '../../storage/installationStorage';
 import { makeInstallation } from '../helpers/fixtures';
 import { renderApp } from '../helpers/renderApp';
@@ -18,11 +18,13 @@ jest.mock('expo-location', () => ({
 jest.mock('../../services/api', () => ({
   ...jest.requireActual<typeof import('../../services/api')>('../../services/api'),
   createInstallation: jest.fn(),
+  saveFinances: jest.fn(),
 }));
 const requestPermission = jest.mocked(Location.requestForegroundPermissionsAsync);
 const getPosition = jest.mocked(Location.getCurrentPositionAsync);
 const geocode = jest.mocked(Location.geocodeAsync);
 const createInstallationMock = jest.mocked(createInstallation);
+const saveFinancesMock = jest.mocked(saveFinances);
 
 const user = userEvent.setup();
 
@@ -47,6 +49,7 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
     getPosition.mockReset();
     geocode.mockReset();
     createInstallationMock.mockReset();
+    saveFinancesMock.mockReset();
   });
 
   describe('step 1: location (FCT-08)', () => {
@@ -221,6 +224,61 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
         remoteId: 42,
       });
       expect(createInstallationMock).toHaveBeenCalledTimes(1);
+      expect(saveFinancesMock).toHaveBeenCalledWith(42, expect.objectContaining({ costEur: 9000, subsidiesEur: 1000 }));
+    });
+
+    it('does not create a second installation when only the finances failed', async () => {
+      geocode.mockResolvedValue([{ latitude: 43.949, longitude: 4.805, accuracy: 0 }] as Location.LocationGeocodedLocation[]);
+      createInstallationMock.mockResolvedValueOnce({ id: 42 });
+      saveFinancesMock.mockRejectedValueOnce(new ApiError(400, 'Les aides ne peuvent pas dépasser le coût TTC'));
+      await renderApp('/installation/setup');
+      await fillStep1();
+      await fillStep2();
+      await user.type(field("Coût d'installation (€)"), '9 000');
+      await user.type(field('Aides perçues (€, facultatif)'), '1000');
+      await user.type(field("Prix de l'électricité (€/kWh)"), '0,25');
+
+      await user.press(screen.getByRole('button', { name: 'Enregistrer mon installation' }));
+      expect(await screen.findByText('Les aides ne peuvent pas dépasser le coût TTC')).toBeOnTheScreen();
+
+      saveFinancesMock.mockResolvedValueOnce();
+      await user.press(screen.getByRole('button', { name: 'Enregistrer mon installation' }));
+
+      expect(await screen.findByText('8 000 € investis (aides déduites)')).toBeOnTheScreen();
+      expect(createInstallationMock).toHaveBeenCalledTimes(1);
+      expect(saveFinancesMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows the API message next to the finance field it is about', async () => {
+      geocode.mockResolvedValueOnce([{ latitude: 43.949, longitude: 4.805, accuracy: 0 }] as Location.LocationGeocodedLocation[]);
+      createInstallationMock.mockResolvedValueOnce({ id: 42 });
+      saveFinancesMock.mockRejectedValueOnce(
+        new ApiError(400, 'Données invalides', { kwhPriceEur: 'Le prix du kWh (€/kWh) doit être strictement positif' }),
+      );
+      await renderApp('/installation/setup');
+      await fillStep1();
+      await fillStep2();
+      await user.type(field("Coût d'installation (€)"), '9 000');
+      await user.type(field("Prix de l'électricité (€/kWh)"), '0,25');
+
+      await user.press(screen.getByRole('button', { name: 'Enregistrer mon installation' }));
+
+      expect(await screen.findByText('Le prix du kWh (€/kWh) doit être strictement positif')).toBeOnTheScreen();
+      await expect(loadInstallation()).resolves.toBeNull();
+    });
+
+    it('says when the server cannot be reached', async () => {
+      geocode.mockResolvedValueOnce([{ latitude: 43.949, longitude: 4.805, accuracy: 0 }] as Location.LocationGeocodedLocation[]);
+      createInstallationMock.mockRejectedValueOnce(new Error('network'));
+      await renderApp('/installation/setup');
+      await fillStep1();
+      await fillStep2();
+      await user.type(field("Coût d'installation (€)"), '9 000');
+      await user.type(field("Prix de l'électricité (€/kWh)"), '0,25');
+
+      await user.press(screen.getByRole('button', { name: 'Enregistrer mon installation' }));
+
+      expect(await screen.findByText(/serveur est injoignable/)).toBeOnTheScreen();
     });
   });
 
