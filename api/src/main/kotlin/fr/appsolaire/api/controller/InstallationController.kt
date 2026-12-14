@@ -230,6 +230,16 @@ private val tableauDeBordService: TableauDeBordService
     ): InstallationResponse =
         InstallationResponse.from(installationService.mettreAJour(installationDe(userId, id), request))
 
+    /** Suppression de l'installation et de ses données (propriétaire seulement). */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun supprimer(
+        @AuthenticationPrincipal userId: Long,
+        @PathVariable id: Long
+    ) {
+        installationService.supprimer(installationDe(userId, id))
+    }
+
     /** FCT-22 : météo du jour et prévisions à 7 jours, avec la date de dernière mise à jour. */
     @GetMapping("/{id}/meteo")
     fun meteo(
