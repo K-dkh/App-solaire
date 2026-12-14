@@ -18,7 +18,7 @@ import { computeYieldPct, formatNumber, parseFrenchNumber, roundCoordinates } fr
 import { getPanelType, ORIENTATIONS, PANEL_TYPES } from '../../domain/panelTypes';
 import type { Coordinates, FormErrors, InstallationFormValues, Orientation, PanelTypeId } from '../../domain/types';
 import { EMPTY_FORM, toFormValues, toInstallation, validateInstallation } from '../../domain/validation';
-import { ApiError, createInstallation, saveFinances } from '../../services/api';
+import { ApiError, createInstallation, saveFinances, updateInstallation } from '../../services/api';
 import { colors, radius } from '../../theme';
 
 const STEPS: { label: string; fields: (keyof InstallationFormValues)[] }[] = [
@@ -164,14 +164,18 @@ function InstallationSetupForm() {
         ...toInstallation({ ...values, coordinates }, installation),
         remoteId: installation?.remoteId,
       };
-      // FCT-07, FCT-08: create the installation on the server. An installation already on the
-      // server is only updated locally for now (TODO(FCT-13): PUT /api/v1/installations/{id}).
-      // The id is kept if the finances fail, so that a retry does not create a second installation.
-      draft.remoteId ??= createdId.current;
-      if (draft.remoteId === undefined) {
+      // FCT-07, FCT-08, FCT-13: create the installation on the server, or send the changes of the
+      // one already saved there. An installation that only exists on the device (saved before the
+      // API existed) is created on the server the first time it is saved again. The id is kept if
+      // the finances fail, so that a retry does not create a second installation.
+      const remoteId = draft.remoteId ?? createdId.current;
+      if (remoteId === undefined) {
         const created = await createInstallation(draft);
         createdId.current = created.id;
         draft.remoteId = created.id;
+      } else {
+        draft.remoteId = remoteId;
+        await updateInstallation(remoteId, draft);
       }
       // FCT-10: the finances are saved with their own route.
       await saveFinances(draft.remoteId, draft);

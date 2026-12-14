@@ -6,13 +6,18 @@ import { renderApp } from '../helpers/renderApp';
 
 const user = userEvent.setup();
 
+// An installation already saved on the server (id 42) and a logged-in user: the dashboard can ask the API.
+const SAVED = makeInstallation({ remoteId: 42 });
+const dashboardCalls = (fetchMock: { mock: { calls: unknown[][] } }) =>
+  fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/tableau-de-bord'));
+
 describe('Home dashboard (FCT-44)', () => {
   describe('without installation', () => {
-    it('welcomes the user and explains that the data stays on the device', async () => {
+    it('welcomes the user and explains that the address stays on the device', async () => {
       await renderApp('/');
 
       expect(await screen.findByText('Suivez votre production solaire')).toBeOnTheScreen();
-      expect(screen.getByText('Vos données restent sur votre appareil.')).toBeOnTheScreen();
+      expect(screen.getByText('Votre adresse reste sur votre appareil : seule une position approximative est enregistrée.')).toBeOnTheScreen();
     });
 
     it('does not call the API', async () => {
@@ -41,7 +46,7 @@ describe('Home dashboard (FCT-44)', () => {
     });
 
     it('shows the results of the API with their units', async () => {
-      await renderApp('/', { installation: makeInstallation() });
+      await renderApp('/', { installation: SAVED, loggedIn: true });
 
       expect(await screen.findByText('4 800')).toBeOnTheScreen();
       expect(screen.getByText('kWh / an')).toBeOnTheScreen();
@@ -57,16 +62,37 @@ describe('Home dashboard (FCT-44)', () => {
       expect(await screen.findByText('8 000 € investis (aides déduites)')).toBeOnTheScreen();
     });
 
-    it('sends the installation to the API', async () => {
-      const { fetchMock } = await renderApp('/', { installation: makeInstallation() });
+    it('asks the API for the dashboard of the saved installation, as the logged-in user', async () => {
+      const { fetchMock } = await renderApp('/', { installation: SAVED, loggedIn: true });
 
       await screen.findByText('4 800');
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/calculations');
+      expect(dashboardCalls(fetchMock)).toHaveLength(1);
+      expect(dashboardCalls(fetchMock)[0][0]).toBe('http://localhost:8080/api/v1/installations/42/tableau-de-bord');
+      expect(dashboardCalls(fetchMock)[0][1]).toMatchObject({ headers: { Authorization: 'Bearer jwt-123' } });
+    });
+
+    it('does not ask the API when the user is not logged in', async () => {
+      const { fetchMock } = await renderApp('/', { installation: SAVED });
+
+      expect(
+        await screen.findByText('Serveur de calcul indisponible : seules les valeurs calculées sur l’appareil sont affichées.'),
+      ).toBeOnTheScreen();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('does not ask the API for an installation that is not saved on the server', async () => {
+      const { fetchMock } = await renderApp('/', { installation: makeInstallation(), loggedIn: true });
+
+      expect(await screen.findByText('Le délai de rentabilité s’affichera dès que l’API répondra.')).toBeOnTheScreen();
+      expect(dashboardCalls(fetchMock)).toHaveLength(0);
     });
 
     it('still shows the yield computed on the device when the API is down', async () => {
-      await renderApp('/', { installation: makeInstallation({ peakPowerWc: 4000, surfaceM2: 19 }), api: 'offline' });
+      await renderApp('/', {
+        installation: makeInstallation({ peakPowerWc: 4000, surfaceM2: 19, remoteId: 42 }),
+        api: 'offline',
+        loggedIn: true,
+      });
 
       expect(
         await screen.findByText('Serveur de calcul indisponible : seules les valeurs calculées sur l’appareil sont affichées.'),
@@ -74,6 +100,20 @@ describe('Home dashboard (FCT-44)', () => {
       expect(screen.getByText('21,1')).toBeOnTheScreen();
       expect(screen.getAllByText('—')).toHaveLength(3);
       expect(screen.getByText('Le délai de rentabilité s’affichera dès que l’API répondra.')).toBeOnTheScreen();
+    });
+
+    it('tells the user to log in again when the session has expired, and opens the login screen', async () => {
+      await renderApp('/', { installation: SAVED, api: 'expired', loggedIn: true });
+
+      const banner = await screen.findByRole('button', { name: 'Se reconnecter' });
+      expect(screen.getByText(/Votre session a expiré/)).toBeOnTheScreen();
+      expect(screen.queryByText(/Serveur de calcul indisponible/)).not.toBeOnTheScreen();
+      expect(screen.getByText('21,1')).toBeOnTheScreen();
+
+      await user.press(banner);
+
+      expect(await screen.findByText('Connexion')).toBeOnTheScreen();
+      expect(screen).toHavePathname('/login');
     });
 
     it('opens the installation sheet', async () => {
@@ -97,13 +137,15 @@ describe('Tab bar', () => {
     }
   });
 
-  it.each([
-    ['/production', 'Graphiques de production par jour, mois et année'],
-    ['/meteo', 'prévisions à 7 jours'],
-  ])('%s shows a placeholder until its sprint', async (url, text) => {
-    await renderApp(url);
+  it('/production is the production screen: it asks to save the installation first', async () => {
+    await renderApp('/production');
 
-    expect(await screen.findByText(new RegExp(text))).toBeOnTheScreen();
-    expect(screen.getByText('Prévu au sprint 3')).toBeOnTheScreen();
+    expect(await screen.findByText(/connectez-vous et enregistrez-la pour la voir/)).toBeOnTheScreen();
+  });
+
+  it('/meteo is the weather screen: it asks to save the installation first', async () => {
+    await renderApp('/meteo');
+
+    expect(await screen.findByText(/connectez-vous et enregistrez-la pour la voir/)).toBeOnTheScreen();
   });
 });

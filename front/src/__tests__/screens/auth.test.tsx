@@ -331,7 +331,9 @@ describe('Profile account section (FCT-01, FCT-02)', () => {
     await AsyncStorage.setItem('app-solaire/session/v1', JSON.stringify({ email: 'kerene@exemple.fr', token: 'abc' }));
     await open('/profil');
 
-    expect(await screen.findByText('kerene@exemple.fr')).toBeTruthy();
+    // The e-mail is shown under the name of the profile and on the "Mon compte" row.
+    expect(await screen.findByText('Mon compte')).toBeTruthy();
+    expect(screen.getAllByText('kerene@exemple.fr')).toHaveLength(2);
     await press('Se déconnecter');
 
     expect(await screen.findByText('Se connecter')).toBeTruthy();
