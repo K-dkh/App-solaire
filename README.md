@@ -11,7 +11,7 @@ Le projet se déroule en **4 sprints**, un par séance de TP de 3 h, après le l
 - **Sprint 1 (13/10) : terminé.** Réunion avec le PO, cahier des charges v0.2, ADR, validation de la maquette.
 - **Sprint 2 (06/11) : terminé.** Backlog et tickets, stratégie et plan de test, initialisation de l'application (Expo) et de l'API (Spring Boot).
 - **Sprint 3 (09/11) : terminé.** Saisie et fiche de l'installation (front et API), tests automatisés du front, replanification. Démo validée par le PO.
-- **Sprint 4 (10/12, sprint final) : en cours.** Lien entre l'application et l'API, page de connexion sécurisée, calculs de l'API, présentation finale et rétrospective.
+- **Sprint 4 (10/12, sprint final) : terminé.** Page de connexion sécurisée, modification d'une installation, envoi de l'installation à l'API, ADR-008, présentation finale. Démo validée par le PO.
 
 Le détail (tickets, heures, budget, vue par sprint) est dans le [Project « Scrum »](https://github.com/users/K-dkh/projects/3).
 
@@ -57,6 +57,7 @@ Les choix sont justifiés dans les [ADR](Doc/ArchitectureDecisionRecords/ADR-App
 3. [13/10/2026 : réunion avec le Product Owner](Doc/CompteRenduReunion/compte-rendu-2026-10-13.md)
 4. [06/11/2026 : Sprint 2, séance d'équipe](Doc/CompteRenduReunion/compte-rendu-2026-11-06.md)
 5. [09/11/2026 : Sprint 3, démo au PO et planification du Sprint 4](Doc/CompteRenduReunion/compte-rendu-2026-11-09.md)
+6. [10/12/2026 : Sprint 4, démo finale validée par le PO](Doc/CompteRenduReunion/compte-rendu-2026-12-10.md)
 
 ## Organisation du dépôt
 
