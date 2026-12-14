@@ -6,6 +6,7 @@ import fr.appsolaire.api.repository.InstallationRepository
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.math.RoundingMode
+import fr.appsolaire.api.dto.FinancesRequest
 
 @Service
 class InstallationService(private val installationRepository: InstallationRepository) {
@@ -33,9 +34,30 @@ class InstallationService(private val installationRepository: InstallationReposi
     fun listerPourUtilisateur(utilisateurId: Long): List<Installation> =
         installationRepository.findByUtilisateurId(utilisateurId)
 
+    fun mettreAJourFinances(installation: Installation, request: FinancesRequest): Installation {
+        installation.coutTtcEur = request.totalCostEur!!
+        installation.aidesEur = request.subsidiesEur
+        installation.prixKwhEur = request.kwhPriceEur!!
+        return installationRepository.save(installation)
+    }
+
     companion object {
         /** 2 decimals of a degree is about 1.1 km of latitude. */
         fun roundToAboutOneKm(degrees: Double): Double =
             BigDecimal.valueOf(degrees).setScale(2, RoundingMode.HALF_UP).toDouble()
+    }
+
+    /** FCT-15 : tous les champs de la création sont modifiables. Mêmes règles qu'à la création. */
+    fun mettreAJour(installation: Installation, request: CreateInstallationRequest): Installation {
+        installation.nom = request.name?.trim().takeUnless { it.isNullOrEmpty() } ?: "Mon installation"
+        installation.latitude = roundToAboutOneKm(request.latitude!!)
+        installation.longitude = roundToAboutOneKm(request.longitude!!)
+        installation.typePanneau = request.panelType!!
+        installation.nombrePanneaux = request.panelCount!!
+        installation.puissanceCreteWc = request.peakPowerWc!!
+        installation.surfaceM2 = request.surfaceM2!!
+        installation.orientation = request.orientation!!
+        installation.inclinaisonDeg = request.tiltDeg!!
+        return installationRepository.save(installation)
     }
 }

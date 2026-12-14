@@ -30,7 +30,11 @@ class SecurityConfig(
                 authorize("/health", permitAll)
                 authorize("/api/v1/auth/inscription", permitAll)
                 authorize("/api/v1/auth/connexion", permitAll)
+                authorize("/api/v1/auth/mot-de-passe-oublie", permitAll)
+                authorize("/api/v1/auth/reinitialiser-mot-de-passe", permitAll)
                 authorize("/error", permitAll)
+                authorize("/api/v1/admin/**", hasRole("ADMINISTRATEUR"))
+                authorize("/api/v1/conseiller/**", hasAnyRole("CONSEILLER", "ADMINISTRATEUR"))
                 authorize(anyRequest, authenticated)
             }
             exceptionHandling {

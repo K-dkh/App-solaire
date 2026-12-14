@@ -1,6 +1,7 @@
 package fr.appsolaire.api.dto
 
 import fr.appsolaire.api.entity.Installation
+import fr.appsolaire.api.service.CalculSolaire
 import java.time.Instant
 
 data class InstallationResponse(
@@ -14,7 +15,8 @@ data class InstallationResponse(
     val surfaceM2: Double,
     val orientation: String,
     val tiltDeg: Int,
-    val createdAt: Instant
+    val createdAt: Instant,
+    val rendementPourcent: Double
 ) {
     companion object {
         fun from(i: Installation) = InstallationResponse(
@@ -28,7 +30,8 @@ data class InstallationResponse(
             surfaceM2 = i.surfaceM2,
             orientation = i.orientation,
             tiltDeg = i.inclinaisonDeg,
-            createdAt = i.creeLe
+            createdAt = i.creeLe,
+            rendementPourcent = CalculSolaire.rendementGlobalPourcent(i)
         )
     }
 }

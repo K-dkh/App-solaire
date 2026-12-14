@@ -44,7 +44,7 @@ class AuthService(
             throw IdentifiantsInvalidesException()
         }
 
-        val token = jwtService.genererToken(utilisateur.id!!, utilisateur.email)
+        val token = jwtService.genererToken(utilisateur.id!!, utilisateur.email, utilisateur.role)
         return ConnexionResponse(token, UtilisateurResponse.from(utilisateur))
     }
 }

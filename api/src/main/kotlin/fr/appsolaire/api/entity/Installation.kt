@@ -46,6 +46,16 @@ class Installation(
     @Column(name = "inclinaison_deg", nullable = false)
     var inclinaisonDeg: Int = 0,
 
+    @Column(name = "cout_ttc_eur")
+    var coutTtcEur: Double? = null,
+
+    @Column(name = "aides_eur")
+    var aidesEur: Double? = null,
+
+    @Column(name = "prix_kwh_eur")
+    var prixKwhEur: Double? = null,
+
+
     @Column(name = "cree_le", nullable = false)
     val creeLe: Instant = Instant.now(),
 

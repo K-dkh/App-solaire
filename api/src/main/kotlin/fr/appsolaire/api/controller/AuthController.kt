@@ -1,11 +1,11 @@
 package fr.appsolaire.api.controller
 
+import fr.appsolaire.api.dto.ConnexionRequest
+import fr.appsolaire.api.dto.ConnexionResponse
 import fr.appsolaire.api.dto.InscriptionRequest
 import fr.appsolaire.api.dto.UtilisateurResponse
 import fr.appsolaire.api.service.AuthService
 import jakarta.validation.Valid
-import fr.appsolaire.api.dto.ConnexionRequest
-import fr.appsolaire.api.dto.ConnexionResponse
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
@@ -34,11 +34,7 @@ class AuthController(
     ): ResponseEntity<ConnexionResponse> =
         ResponseEntity.ok(authService.connecter(request))
 
-
     @PostMapping("/deconnexion")
     fun deconnexion(): ResponseEntity<Void> =
         ResponseEntity.noContent().build()
 }
-
-
-
