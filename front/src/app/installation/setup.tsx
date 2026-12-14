@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -18,7 +18,7 @@ import { computeYieldPct, formatNumber, parseFrenchNumber, roundCoordinates } fr
 import { getPanelType, ORIENTATIONS, PANEL_TYPES } from '../../domain/panelTypes';
 import type { Coordinates, FormErrors, InstallationFormValues, Orientation, PanelTypeId } from '../../domain/types';
 import { EMPTY_FORM, toFormValues, toInstallation, validateInstallation } from '../../domain/validation';
-import { ApiError, createInstallation } from '../../services/api';
+import { ApiError, createInstallation, saveFinances } from '../../services/api';
 import { colors, radius } from '../../theme';
 
 const STEPS: { label: string; fields: (keyof InstallationFormValues)[] }[] = [
@@ -35,9 +35,9 @@ const API_FIELD_TO_FORM: Record<string, keyof InstallationFormValues> = {
   peakPowerWc: 'peakPowerKwc',
   surfaceM2: 'surfaceM2',
   tiltDeg: 'tiltDeg',
-  costEur: 'costEur',
+  totalCostEur: 'costEur',
   subsidiesEur: 'subsidiesEur',
-  electricityPriceEurPerKwh: 'electricityPriceEurPerKwh',
+  kwhPriceEur: 'electricityPriceEurPerKwh',
 };
 
 /** The API needs coordinates: converts a typed address into rounded coordinates (or null). */
@@ -81,6 +81,7 @@ function InstallationSetupForm() {
   const [values, setValues] = useState<InstallationFormValues>(installation ? toFormValues(installation) : EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
+  const createdId = useRef<number | undefined>(undefined);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState<string | null>(null);
@@ -163,12 +164,17 @@ function InstallationSetupForm() {
         ...toInstallation({ ...values, coordinates }, installation),
         remoteId: installation?.remoteId,
       };
-      // FCT-07, FCT-08, FCT-10: save on the server. An installation already on the server is
-      // only updated locally for now (TODO(FCT-13): PUT /api/v1/installations/{id}).
+      // FCT-07, FCT-08: create the installation on the server. An installation already on the
+      // server is only updated locally for now (TODO(FCT-13): PUT /api/v1/installations/{id}).
+      // The id is kept if the finances fail, so that a retry does not create a second installation.
+      draft.remoteId ??= createdId.current;
       if (draft.remoteId === undefined) {
         const created = await createInstallation(draft);
+        createdId.current = created.id;
         draft.remoteId = created.id;
       }
+      // FCT-10: the finances are saved with their own route.
+      await saveFinances(draft.remoteId, draft);
       await save(draft);
       if (isEditing && router.canGoBack()) {
         router.back();

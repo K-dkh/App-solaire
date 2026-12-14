@@ -1,15 +1,11 @@
 import { ORIENTATIONS } from '../domain/panelTypes';
 import type { Installation } from '../domain/types';
+import { loadSession } from './auth';
+import { API_URL } from './config';
 
-// Base URL of the team's Spring API. Set it in a .env file at the project root:
-//   EXPO_PUBLIC_API_URL=http://192.168.1.20:8080
-// On a phone, use the computer's local IP address, not "localhost".
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
+export { API_URL };
 
 const TIMEOUT_MS = 5000;
-
-// TODO(FCT-02): replace this temporary header with the JWT once login exists.
-const DEV_USER_ID = process.env.EXPO_PUBLIC_DEV_USER_ID ?? '1';
 
 /** Error answered by the API: carries the HTTP status and the per-field messages (HTTP 400). */
 export class ApiError extends Error {
@@ -79,7 +75,7 @@ export async function fetchCalculations(installation: Installation): Promise<Cal
   }
 }
 
-/** Request body of POST /api/v1/installations (FCT-07, FCT-08, FCT-10). */
+/** Request body of POST /api/v1/installations (FCT-07, FCT-08). The finances have their own route. */
 export function toInstallationRequest(installation: Installation) {
   return {
     name: installation.name,
@@ -91,39 +87,62 @@ export function toInstallationRequest(installation: Installation) {
     surfaceM2: installation.surfaceM2,
     orientation: installation.orientation,
     tiltDeg: Math.round(installation.tiltDeg),
-    costEur: installation.costEur,
+  };
+}
+
+/** Request body of PUT /api/v1/installations/{id}/finances (FCT-10). */
+export function toFinancesRequest(installation: Installation) {
+  return {
+    totalCostEur: installation.costEur,
     subsidiesEur: installation.subsidiesEur,
-    electricityPriceEurPerKwh: installation.electricityPriceEurPerKwh,
+    kwhPriceEur: installation.electricityPriceEurPerKwh,
   };
 }
 
 /**
- * Saves the installation on the server. Throws an ApiError when the API answers with an
- * error (400: invalid data, 401: not authenticated), and any other error when it is unreachable.
+ * Calls the API as the logged-in user (Authorization: Bearer <JWT>). Throws an ApiError when the
+ * user is not logged in or when the API answers with an error (400: invalid data, 401: session
+ * expired, 404: unknown installation), and any other error when the API is unreachable.
  */
-export async function createInstallation(installation: Installation): Promise<{ id: number }> {
+async function authorizedRequest<T>(method: 'POST' | 'PUT', path: string, body: unknown): Promise<T> {
+  const session = await loadSession();
+  if (!session) {
+    throw new ApiError(401, 'Connectez-vous pour enregistrer votre installation.');
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetch(`${API_URL}/api/v1/installations`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-User-Id': DEV_USER_ID },
-      body: JSON.stringify(toInstallationRequest(installation)),
+    const response = await fetch(`${API_URL}/api/v1${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
+      body: JSON.stringify(body),
       signal: controller.signal,
     });
     if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as {
+      const error = (await response.json().catch(() => null)) as {
         message?: string;
         fieldErrors?: Record<string, string>;
       } | null;
       throw new ApiError(
         response.status,
-        body?.message ?? `L'API a répondu avec le statut ${response.status}`,
-        body?.fieldErrors ?? {},
+        response.status === 401
+          ? 'Votre session a expiré, reconnectez-vous.'
+          : (error?.message ?? `L'API a répondu avec le statut ${response.status}`),
+        error?.fieldErrors ?? {},
       );
     }
-    return (await response.json()) as { id: number };
+    return (await response.json()) as T;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** FCT-07, FCT-08: saves the installation on the server for the logged-in user. */
+export function createInstallation(installation: Installation): Promise<{ id: number }> {
+  return authorizedRequest('POST', '/installations', toInstallationRequest(installation));
+}
+
+/** FCT-10: saves the cost, the subsidies and the electricity price of a saved installation. */
+export async function saveFinances(remoteId: number, installation: Installation): Promise<void> {
+  await authorizedRequest('PUT', `/installations/${remoteId}/finances`, toFinancesRequest(installation));
 }
