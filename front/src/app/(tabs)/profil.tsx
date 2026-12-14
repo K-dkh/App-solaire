@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { AlertBanner, Card, ListRow, Screen, SectionTitle } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
@@ -11,6 +11,20 @@ import { colors } from '../../theme';
 
 // Profile: account (FCT-01, FCT-02), installation and data options.
 // The app is not locked behind the login yet: it will be once the account API is ready.
+/** Hands the text to the share sheet of the phone, or downloads it as a file in a browser. */
+async function shareData(text: string) {
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'mes-donnees-app-solaire.json';
+    link.click();
+    URL.revokeObjectURL(url);
+    return;
+  }
+  await Share.share({ title: 'Mes données App-solaire', message: text });
+}
+
 export default function ProfileScreen() {
   const router = useRouter();
   const { installation } = useInstallation();
@@ -20,13 +34,19 @@ export default function ProfileScreen() {
   /** FCT-06: the data of the account, handed to the share sheet of the phone (mail, notes, files...). */
   const onExport = async () => {
     setExportError(null);
+    let data;
     try {
-      const data = await exportPersonalData();
-      await Share.share({ title: 'Mes données App-solaire', message: JSON.stringify(data, null, 2) });
+      data = await exportPersonalData();
     } catch (error) {
       setExportError(
         error instanceof ApiError ? error.message : 'Le serveur est injoignable. Vérifiez votre connexion et réessayez.',
       );
+      return;
+    }
+    try {
+      await shareData(JSON.stringify(data, null, 2));
+    } catch {
+      setExportError('Le partage n’est pas disponible sur cet appareil.');
     }
   };
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
-import { Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 
 import { EXPORT, renderApp } from '../helpers/renderApp';
 
@@ -53,5 +53,37 @@ describe('Profile: export of the data (FCT-06)', () => {
     await user.press(screen.getByText('Exporter mes données'));
 
     expect(await screen.findByText('Export indisponible')).toBeOnTheScreen();
+  });
+
+  it('says when the phone cannot share the data', async () => {
+    jest.spyOn(Share, 'share').mockRejectedValue(new Error('Share is not supported'));
+    await renderApp('/profil', { loggedIn: true });
+
+    await user.press(await screen.findByText('Exporter mes données'));
+
+    expect(await screen.findByText('Le partage n’est pas disponible sur cet appareil.')).toBeOnTheScreen();
+  });
+
+  it('downloads a file instead in a browser', async () => {
+    const original = Platform.OS;
+    Platform.OS = 'web';
+    const click = jest.fn();
+    const link = { click, href: '', download: '' };
+    (globalThis as { document?: unknown }).document = { createElement: () => link };
+    URL.createObjectURL = jest.fn(() => 'blob:x');
+    URL.revokeObjectURL = jest.fn();
+    const share = jest.spyOn(Share, 'share');
+    try {
+      await renderApp('/profil', { loggedIn: true });
+
+      await user.press(await screen.findByText('Exporter mes données'));
+
+      await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+      expect(link.download).toBe('mes-donnees-app-solaire.json');
+      expect(share).not.toHaveBeenCalled();
+    } finally {
+      Platform.OS = original;
+      delete (globalThis as { document?: unknown }).document;
+    }
   });
 });
