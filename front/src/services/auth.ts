@@ -4,9 +4,10 @@ import { normalizeEmail } from '../domain/authValidation';
 import { API_URL } from './api';
 
 // Account API client (FCT-01, FCT-02, FCT-03).
-// PROPOSED CONTRACT, to confirm with Sheinez (Spring API):
+// Contract of Sheinez's Spring API (AuthController):
+//   POST /api/v1/auth/connexion                { email, motDePasse }        -> 200 { token, utilisateur: { id, nom, email } } | 401 wrong credentials
+// Still the PROPOSED contract, to align in the next commits:
 //   POST /api/v1/auth/register                 { email, password }          -> 201 { email, token } | 409 e-mail taken
-//   POST /api/v1/auth/login                    { email, password }          -> 200 { email, token } | 401 wrong credentials
 //   POST /api/v1/auth/password-reset/request   { email }                    -> 204 (code sent by e-mail)
 //   POST /api/v1/auth/password-reset/confirm   { email, code, newPassword } -> 204 | 400 wrong or expired code
 
@@ -44,12 +45,18 @@ async function post(path: string, body: unknown, errors: Record<number, string> 
   return response;
 }
 
+interface SessionReply {
+  token?: string;
+  email?: string;
+  utilisateur?: { email?: string };
+}
+
 async function startSession(response: Response, email: string): Promise<Session> {
-  const data = (await response.json()) as Partial<Session>;
+  const data = (await response.json()) as SessionReply;
   if (!data.token) {
     throw new AuthError(SERVER_DOWN);
   }
-  const session = { email: data.email ?? email, token: data.token };
+  const session = { email: data.utilisateur?.email ?? data.email ?? email, token: data.token };
   // The token is kept so the user stays logged in between two launches (FCT-02).
   await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return session;
@@ -65,7 +72,7 @@ export async function register(email: string, password: string): Promise<Session
 /** FCT-02: logs the user in. */
 export async function login(email: string, password: string): Promise<Session> {
   const key = normalizeEmail(email);
-  const response = await post('/login', { email: key, password }, { 401: 'E-mail ou mot de passe incorrect.' });
+  const response = await post('/connexion', { email: key, motDePasse: password }, { 401: 'E-mail ou mot de passe incorrect.' });
   return startSession(response, key);
 }
 

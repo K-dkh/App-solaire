@@ -20,12 +20,14 @@ describe('account API client (FCT-01, FCT-02, FCT-03)', () => {
   });
 
   it('logs in, keeps the session and sends a normalized e-mail', async () => {
-    fetchMock.mockResolvedValueOnce(reply(200, { email: 'kerene@exemple.fr', token: 'abc' }));
+    fetchMock.mockResolvedValueOnce(
+      reply(200, { token: 'abc', utilisateur: { id: 1, nom: 'Kerene', email: 'kerene@exemple.fr' } }),
+    );
 
     await login(' Kerene@Exemple.fr ', 'soleil2026');
 
-    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/auth/login');
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ email: 'kerene@exemple.fr', password: 'soleil2026' });
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/auth/connexion');
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ email: 'kerene@exemple.fr', motDePasse: 'soleil2026' });
     await expect(loadSession()).resolves.toEqual({ email: 'kerene@exemple.fr', token: 'abc' });
   });
 

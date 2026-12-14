@@ -63,7 +63,7 @@ describe('Login (FCT-02)', () => {
   });
 
   it('logs in, keeps the session and goes back to the home screen', async () => {
-    serverUp(200, { email: 'kerene@exemple.fr', token: 'abc' });
+    serverUp(200, { token: 'abc', utilisateur: { id: 1, nom: 'Kerene', email: 'kerene@exemple.fr' } });
     await open('/login');
     await screen.findByText('Connexion');
 
@@ -72,7 +72,8 @@ describe('Login (FCT-02)', () => {
     await press('Se connecter');
 
     await waitFor(() => expect(screen).toHavePathname('/'));
-    expect(sentBody()).toEqual({ email: 'kerene@exemple.fr', password: 'soleil2026' });
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/auth/connexion');
+    expect(sentBody()).toEqual({ email: 'kerene@exemple.fr', motDePasse: 'soleil2026' });
     await expect(loadSession()).resolves.toEqual({ email: 'kerene@exemple.fr', token: 'abc' });
   });
 
