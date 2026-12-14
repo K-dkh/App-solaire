@@ -21,7 +21,7 @@ class ReinitialisationService(
     private val jetonRepository: JetonReinitialisationRepository,
     private val passwordEncoder: PasswordEncoder,
     private val emailSender: EmailSender,
-    @Value("\${app.reset.link-base:http://localhost:8081/reinitialiser-mot-de-passe}")
+    @Value("\${app.reset.link-base:http://localhost:8081/forgot-password}")
     private val lienBase: String
 ) {
 

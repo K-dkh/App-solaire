@@ -18,10 +18,11 @@ type Errors = { email?: string; link?: string; password?: string; confirmation?:
 /** Forgotten password in 2 steps (FCT-03): e-mail, then link received + new password. */
 export default function ForgotPasswordScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ email?: string }>();
-  const [step, setStep] = useState<1 | 2>(1);
+  // The link e-mailed by the API opens this screen with ?token=...: go straight to step 2.
+  const params = useLocalSearchParams<{ email?: string; token?: string }>();
+  const [step, setStep] = useState<1 | 2>(params.token ? 2 : 1);
   const [email, setEmail] = useState(params.email ?? '');
-  const [link, setLink] = useState('');
+  const [link, setLink] = useState(params.token ?? '');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [errors, setErrors] = useState<Errors>({});
