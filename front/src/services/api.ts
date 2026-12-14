@@ -1,3 +1,4 @@
+import { ORIENTATIONS } from '../domain/panelTypes';
 import type { Installation, Orientation, PanelTypeId } from '../domain/types';
 import type { ProductionHistory } from '../domain/production';
 import type { ManualWeather, WeatherDay } from '../domain/weather';
@@ -22,12 +23,22 @@ export class ApiError extends Error {
   }
 }
 
-/** What the screens show on the dashboard (FCT-31, FCT-42, FCT-43, FCT-44). */
+/** Production and savings of one month (1 = January), used to sum a period chosen by the user (FCT-23). */
+export interface CalculationMonth {
+  month: number;
+  productionKwh: number;
+  savingsEur: number | null;
+}
+
+/** Results the dashboard expects from POST /api/v1/calculations (FCT-30, FCT-31, FCT-23, FCT-24). */
 export interface CalculationResult {
   yieldPct: number | null;
   annualProductionKwh: number | null;
   annualSavingsEur: number | null;
   paybackYears: number | null;
+  /** Payback written by the API, e.g. "10 ans et 7 mois" or "Déjà rentabilisé". */
+  paybackLabel?: string | null;
+  monthly?: CalculationMonth[];
 }
 
 /** Answer of GET /api/v1/installations/{id}/tableau-de-bord. A block is null when the API could not compute it. */
@@ -35,21 +46,35 @@ interface DashboardReply {
   panelEfficiencyPercent?: number | null;
   annualProductionKwh?: number | null;
   annualSavingsEur?: number | null;
-  payback?: { calculable: boolean; annees: number | null; mois: number | null } | null;
+  payback?: { calculable: boolean; annees: number | null; mois: number | null; libelle?: string | null } | null;
+  monthly?: CalculationMonth[] | null;
 }
 
 /**
- * Asks the API for the dashboard figures of an installation already saved on the server.
- * Fails when the installation has no server id yet, when the user is not logged in or when the
- * API cannot be reached: the dashboard then falls back to the values computed on the device.
+ * Request body of POST /api/v1/calculations. ADR-006: the API stores nothing, it only
+ * computes from the parameters it receives. No name and no address are sent.
  */
-export async function fetchCalculations(installation: Installation): Promise<CalculationResult> {
-  if (installation.remoteId === undefined) {
-    throw new Error("L'installation n'est pas encore enregistrée sur le serveur");
-  }
+export function toCalculationRequest(installation: Installation) {
+  return {
+    latitude: installation.coordinates?.latitude ?? null,
+    longitude: installation.coordinates?.longitude ?? null,
+    panelType: installation.panelType,
+    panelCount: installation.panelCount,
+    peakPowerWc: installation.peakPowerWc,
+    surfaceM2: installation.surfaceM2,
+    azimuthDeg: ORIENTATIONS.find((o) => o.id === installation.orientation)?.azimuthDeg ?? 180,
+    tiltDeg: installation.tiltDeg,
+    costEur: installation.costEur,
+    subsidiesEur: installation.subsidiesEur,
+    electricityPriceEurPerKwh: installation.electricityPriceEurPerKwh,
+  };
+}
+
+/** Dashboard of an installation saved on the server: uses the consumption typed by the user (FCT-40). */
+async function fetchDashboard(remoteId: number): Promise<CalculationResult> {
   const data = await authorizedRequest<DashboardReply>(
     'GET',
-    `/installations/${installation.remoteId}/tableau-de-bord`,
+    `/installations/${remoteId}/tableau-de-bord`,
     undefined,
     DASHBOARD_TIMEOUT_MS,
   );
@@ -59,8 +84,56 @@ export async function fetchCalculations(installation: Installation): Promise<Cal
     annualProductionKwh: data.annualProductionKwh ?? null,
     annualSavingsEur: data.annualSavingsEur ?? null,
     paybackYears: payback?.calculable && payback.annees != null ? payback.annees + (payback.mois ?? 0) / 12 : null,
+    paybackLabel: payback?.libelle ?? null,
+    monthly: data.monthly ?? [],
   };
 }
+
+/** Stateless calculation (ADR-006): works without an account, with a consumption estimated for 2 people. */
+async function fetchStatelessCalculations(installation: Installation): Promise<CalculationResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DASHBOARD_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${API_URL}/api/v1/calculations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(toCalculationRequest(installation)),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`API responded with status ${response.status}`);
+    }
+    const data = (await response.json()) as Partial<CalculationResult>;
+    return {
+      yieldPct: data.yieldPct ?? null,
+      annualProductionKwh: data.annualProductionKwh ?? null,
+      annualSavingsEur: data.annualSavingsEur ?? null,
+      paybackYears: data.paybackYears ?? null,
+      paybackLabel: data.paybackLabel ?? null,
+      monthly: data.monthly ?? [],
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Dashboard figures (FCT-30, FCT-31, FCT-23, FCT-24, FCT-44). An installation saved on the server
+ * is read from its dashboard route; otherwise, or if that route fails (not logged in, session
+ * expired, installation of another account), the stateless route computes them. Fails only when
+ * the API cannot be reached: the dashboard then shows the values computed on the device.
+ */
+export async function fetchCalculations(installation: Installation): Promise<CalculationResult> {
+  if (installation.remoteId !== undefined && (await loadSession()) !== null) {
+    try {
+      return await fetchDashboard(installation.remoteId);
+    } catch {
+      // Fall back to the stateless calculation below.
+    }
+  }
+  return fetchStatelessCalculations(installation);
+}
+
 /** Request body of POST /api/v1/installations (FCT-07, FCT-08). The finances have their own route. */
 export function toInstallationRequest(installation: Installation) {
   return {

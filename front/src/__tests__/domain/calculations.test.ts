@@ -5,6 +5,8 @@ import {
   computeYieldPct,
   formatNumber,
   formatYearsAndMonths,
+  periodMonths,
+  sumSavings,
   parseFrenchNumber,
   roundCoordinates,
 } from '../../domain/calculations';
@@ -143,5 +145,34 @@ describe('formatYearsAndMonths (FCT-24)', () => {
 
   it('rounds to the nearest month, and carries over to the next year', () => {
     expect(formatYearsAndMonths(11.99)).toBe('12 ans');
+  });
+});
+
+describe('savings over a period (FCT-23)', () => {
+  // 10 € saved in January, 20 € in February... 120 € in December: 780 € a year.
+  const monthly = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, savingsEur: (i + 1) * 10 }));
+  const june = new Date(2026, 5, 15);
+
+  it('sums the whole year', () => {
+    expect(sumSavings(monthly, 'year')).toBe(780);
+  });
+
+  it('sums April to September and October to March', () => {
+    expect(sumSavings(monthly, 'spring-summer')).toBe(40 + 50 + 60 + 70 + 80 + 90);
+    expect(sumSavings(monthly, 'autumn-winter')).toBe(100 + 110 + 120 + 10 + 20 + 30);
+  });
+
+  it('gives the current month', () => {
+    expect(periodMonths('month', june)).toEqual([6]);
+    expect(sumSavings(monthly, 'month', june)).toBe(60);
+  });
+
+  it('is null when the savings of a month are missing', () => {
+    expect(sumSavings([{ month: 1, savingsEur: null }], 'month', new Date(2026, 0, 1))).toBeNull();
+    expect(sumSavings([], 'year')).toBeNull();
+  });
+
+  it('rounds to the cent', () => {
+    expect(sumSavings([{ month: 6, savingsEur: 0.1 + 0.2 }], 'month', june)).toBe(0.3);
   });
 });

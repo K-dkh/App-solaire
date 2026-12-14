@@ -17,6 +17,7 @@ import {
   saveConsumption,
   saveFinances,
   saveManualWeather,
+  toCalculationRequest,
   toFinancesRequest,
   toInstallationRequest,
   updateInstallation,
@@ -69,8 +70,41 @@ describe('API_URL', () => {
   });
 });
 
-describe('fetchCalculations (FCT-31, FCT-42, FCT-43, FCT-44)', () => {
+describe('toCalculationRequest', () => {
+  it('sends the installation parameters with the orientation as an azimuth', () => {
+    expect(toCalculationRequest(makeInstallation({ orientation: 'SE' }))).toEqual({
+      latitude: 43.95,
+      longitude: 4.81,
+      panelType: 'monocrystalline',
+      panelCount: 10,
+      peakPowerWc: 4000,
+      surfaceM2: 19,
+      azimuthDeg: 135,
+      tiltDeg: 30,
+      costEur: 9000,
+      subsidiesEur: 1000,
+      electricityPriceEurPerKwh: 0.25,
+    });
+  });
+
+  it('never sends personal data: no id, name or address (ADR-006)', () => {
+    const request = toCalculationRequest(makeInstallation());
+    expect(request).not.toHaveProperty('id');
+    expect(request).not.toHaveProperty('name');
+    expect(request).not.toHaveProperty('address');
+  });
+
+  it('sends null coordinates when the position is unknown', () => {
+    const request = toCalculationRequest(makeInstallation({ coordinates: null }));
+    expect(request.latitude).toBeNull();
+    expect(request.longitude).toBeNull();
+  });
+});
+
+describe('fetchCalculations (FCT-23, FCT-24, FCT-31, FCT-44)', () => {
   const saved = makeInstallation({ remoteId: 42 });
+  const local = makeInstallation();
+  const MONTHLY = [{ month: 1, productionKwh: 250, savingsEur: 55 }];
   const DASHBOARD = {
     installationId: 42,
     name: 'Ma maison',
@@ -78,7 +112,16 @@ describe('fetchCalculations (FCT-31, FCT-42, FCT-43, FCT-44)', () => {
     annualProductionKwh: 4800,
     annualSavingsEur: 1050,
     payback: { calculable: true, annees: 8, mois: 6, libelle: '8 ans et 6 mois' },
+    monthly: MONTHLY,
     missing: [],
+  };
+  const STATELESS = {
+    yieldPct: 21.05,
+    annualProductionKwh: 6127.51,
+    annualSavingsEur: 842.1,
+    paybackYears: 10.58,
+    paybackLabel: '10 ans et 7 mois',
+    monthly: MONTHLY,
   };
 
   beforeEach(async () => {
@@ -88,80 +131,119 @@ describe('fetchCalculations (FCT-31, FCT-42, FCT-43, FCT-44)', () => {
     fetchMock.mockReset();
   });
 
-  it('gets the dashboard of the saved installation with the JWT of the user', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(DASHBOARD));
+  describe('installation saved on the server, user logged in: dashboard route', () => {
+    it('gets the dashboard of the saved installation with the JWT of the user', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse(DASHBOARD));
 
-    await fetchCalculations(saved);
+      await fetchCalculations(saved);
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('http://localhost:8080/api/v1/installations/42/tableau-de-bord');
-    expect(init?.method).toBe('GET');
-    expect(init?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
-    expect(init?.body).toBeUndefined();
-    expect(init?.signal).toBeInstanceOf(AbortSignal);
-  });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe('http://localhost:8080/api/v1/installations/42/tableau-de-bord');
+      expect(init?.method).toBe('GET');
+      expect(init?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
+      expect(init?.body).toBeUndefined();
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    });
 
-  it('turns the API answer into the figures of the screens, with the payback in years', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(DASHBOARD));
+    it('turns the API answer into the figures of the screens, with the payback in years', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse(DASHBOARD));
 
-    await expect(fetchCalculations(saved)).resolves.toEqual({
-      yieldPct: 21.05,
-      annualProductionKwh: 4800,
-      annualSavingsEur: 1050,
-      paybackYears: 8.5,
+      await expect(fetchCalculations(saved)).resolves.toEqual({
+        yieldPct: 21.05,
+        annualProductionKwh: 4800,
+        annualSavingsEur: 1050,
+        paybackYears: 8.5,
+        paybackLabel: '8 ans et 6 mois',
+        monthly: MONTHLY,
+      });
+    });
+
+    it('replaces the blocks the API could not compute with null', async () => {
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({ installationId: 42, panelEfficiencyPercent: 21.05, payback: null, missing: ['production', 'finances'] }),
+      );
+
+      await expect(fetchCalculations(saved)).resolves.toEqual({
+        yieldPct: 21.05,
+        annualProductionKwh: null,
+        annualSavingsEur: null,
+        paybackYears: null,
+        paybackLabel: null,
+        monthly: [],
+      });
+    });
+
+    it('has no payback when the API says it cannot be calculated, but keeps its label', async () => {
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({ ...DASHBOARD, payback: { calculable: false, annees: null, mois: null, libelle: 'Non calculable' } }),
+      );
+
+      await expect(fetchCalculations(saved)).resolves.toMatchObject({ paybackYears: null, paybackLabel: 'Non calculable' });
+    });
+
+    it('counts whole years when the API gives no months', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ ...DASHBOARD, payback: { calculable: true, annees: 7, mois: null, libelle: '7 ans' } }));
+
+      await expect(fetchCalculations(saved)).resolves.toMatchObject({ paybackYears: 7 });
+    });
+
+    it('falls back to the stateless calculation when the dashboard route fails', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Installation introuvable' }, 404));
+      fetchMock.mockResolvedValueOnce(jsonResponse(STATELESS));
+
+      await expect(fetchCalculations(saved)).resolves.toEqual(STATELESS);
+      expect(fetchMock.mock.calls[1][0]).toBe('http://localhost:8080/api/v1/calculations');
     });
   });
 
-  it('replaces the blocks the API could not compute with null', async () => {
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ installationId: 42, panelEfficiencyPercent: 21.05, payback: null, missing: ['production', 'finances'] }),
-    );
+  describe('otherwise: stateless calculation route (ADR-006)', () => {
+    it('posts the parameters as JSON, without a token, for an installation not on the server yet', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse(STATELESS));
 
-    await expect(fetchCalculations(saved)).resolves.toEqual({
-      yieldPct: 21.05,
-      annualProductionKwh: null,
-      annualSavingsEur: null,
-      paybackYears: null,
+      await expect(fetchCalculations(local)).resolves.toEqual(STATELESS);
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe('http://localhost:8080/api/v1/calculations');
+      expect(init?.method).toBe('POST');
+      expect(init?.headers).toEqual({ 'Content-Type': 'application/json' });
+      expect(JSON.parse(init?.body as string)).toEqual(toCalculationRequest(local));
     });
-  });
 
-  it('has no payback when the API says it cannot be calculated', async () => {
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ ...DASHBOARD, payback: { calculable: false, annees: null, mois: null, libelle: 'Non calculable' } }),
-    );
+    it('is used when the user is not logged in', async () => {
+      await logout();
+      fetchMock.mockResolvedValueOnce(jsonResponse(STATELESS));
 
-    await expect(fetchCalculations(saved)).resolves.toMatchObject({ paybackYears: null });
-  });
+      await expect(fetchCalculations(saved)).resolves.toEqual(STATELESS);
+      expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/calculations');
+    });
 
-  it('counts whole years when the API gives no months', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ ...DASHBOARD, payback: { calculable: true, annees: 7, mois: null, libelle: '7 ans' } }));
+    it('replaces the results the API does not give with null', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ yieldPct: 21.05 }));
 
-    await expect(fetchCalculations(saved)).resolves.toMatchObject({ paybackYears: 7 });
-  });
+      await expect(fetchCalculations(local)).resolves.toEqual({
+        yieldPct: 21.05,
+        annualProductionKwh: null,
+        annualSavingsEur: null,
+        paybackYears: null,
+        paybackLabel: null,
+        monthly: [],
+      });
+    });
 
-  it('does not call the API for an installation that is not on the server yet', async () => {
-    await expect(fetchCalculations(makeInstallation())).rejects.toThrow('pas encore enregistrée sur le serveur');
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
+    it('fails with the HTTP status when the API answers with an error', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Bad request' }, 400));
 
-  it('does not call the API when the user is not logged in', async () => {
-    await logout();
-
-    await expect(fetchCalculations(saved)).rejects.toMatchObject({ status: 401 });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('fails with the HTTP status when the API answers with an error', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Installation introuvable' }, 404));
-
-    await expect(fetchCalculations(saved)).rejects.toMatchObject({ status: 404, message: 'Installation introuvable' });
+      await expect(fetchCalculations(local)).rejects.toThrow('API responded with status 400');
+    });
   });
 
   it('fails when the API cannot be reached', async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
+    fetchMock.mockRejectedValue(new TypeError('Network request failed'));
 
     await expect(fetchCalculations(saved)).rejects.toThrow('Network request failed');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   describe('timeout', () => {
@@ -182,7 +264,7 @@ describe('fetchCalculations (FCT-31, FCT-42, FCT-43, FCT-44)', () => {
           }),
       );
 
-      const promise = fetchCalculations(saved);
+      const promise = fetchCalculations(local);
       const assertion = expect(promise).rejects.toThrow('Aborted');
       await jest.advanceTimersByTimeAsync(14999);
       expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(false);

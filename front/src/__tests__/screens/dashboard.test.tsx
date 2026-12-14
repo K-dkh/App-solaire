@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { screen, userEvent } from '@testing-library/react-native';
 
 import { makeInstallation } from '../helpers/fixtures';
-import { renderApp } from '../helpers/renderApp';
+import { API_RESULT, renderApp } from '../helpers/renderApp';
 
 const user = userEvent.setup();
 
@@ -25,6 +25,14 @@ describe('Home dashboard (FCT-44)', () => {
 
       await screen.findByText('Suivez votre production solaire');
       expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('offers to log in or create an account', async () => {
+      await renderApp('/');
+
+      await user.press(await screen.findByText('Se connecter ou créer un compte'));
+
+      expect(screen).toHavePathname('/login');
     });
 
     it('opens the installation setup', async () => {
@@ -71,20 +79,21 @@ describe('Home dashboard (FCT-44)', () => {
       expect(dashboardCalls(fetchMock)[0][1]).toMatchObject({ headers: { Authorization: 'Bearer jwt-123' } });
     });
 
-    it('does not ask the API when the user is not logged in', async () => {
+    it('computes the figures with the stateless route when the user is not logged in', async () => {
       const { fetchMock } = await renderApp('/', { installation: SAVED });
 
-      expect(
-        await screen.findByText('Serveur de calcul indisponible : seules les valeurs calculées sur l’appareil sont affichées.'),
-      ).toBeOnTheScreen();
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(await screen.findByText('4 800')).toBeOnTheScreen();
+      expect(dashboardCalls(fetchMock)).toHaveLength(0);
+      const calculation = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/api/v1/calculations'));
+      expect(calculation?.[1]?.headers).toEqual({ 'Content-Type': 'application/json' });
     });
 
-    it('does not ask the API for an installation that is not saved on the server', async () => {
+    it('computes the figures with the stateless route for an installation not saved on the server', async () => {
       const { fetchMock } = await renderApp('/', { installation: makeInstallation(), loggedIn: true });
 
-      expect(await screen.findByText('Le délai de rentabilité s’affichera dès que l’API répondra.')).toBeOnTheScreen();
+      expect(await screen.findByText('4 800')).toBeOnTheScreen();
       expect(dashboardCalls(fetchMock)).toHaveLength(0);
+      expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/api/v1/calculations'))).toBe(true);
     });
 
     it('still shows the yield computed on the device when the API is down', async () => {
@@ -98,7 +107,7 @@ describe('Home dashboard (FCT-44)', () => {
         await screen.findByText('Serveur de calcul indisponible : seules les valeurs calculées sur l’appareil sont affichées.'),
       ).toBeOnTheScreen();
       expect(screen.getByText('21,1')).toBeOnTheScreen();
-      expect(screen.getAllByText('—')).toHaveLength(3);
+      expect(screen.getAllByText('—')).toHaveLength(4);
       expect(screen.getByText('Le délai de rentabilité s’affichera dès que l’API répondra.')).toBeOnTheScreen();
     });
 
@@ -114,6 +123,34 @@ describe('Home dashboard (FCT-44)', () => {
 
       expect(await screen.findByText('Connexion')).toBeOnTheScreen();
       expect(screen).toHavePathname('/login');
+    });
+
+    it('FCT-23: shows the savings of the period chosen by the user', async () => {
+      await renderApp('/', { installation: makeInstallation() });
+
+      expect(await screen.findByText('1 050 €')).toBeOnTheScreen();
+      await user.press(screen.getByRole('radio', { name: 'Avril-sept.' }));
+      expect(await screen.findByText('525 €')).toBeOnTheScreen();
+      await user.press(screen.getByRole('radio', { name: 'Ce mois-ci' }));
+      expect(await screen.findByText('88 €')).toBeOnTheScreen();
+    });
+
+    it('FCT-24: says when the installation is already paid back', async () => {
+      await renderApp('/', {
+        installation: makeInstallation(),
+        api: { ...API_RESULT, paybackYears: 0, paybackLabel: 'Déjà rentabilisé' },
+      });
+
+      expect(await screen.findByText('Déjà rentabilisé')).toBeOnTheScreen();
+    });
+
+    it('FCT-24: handles zero savings without error', async () => {
+      await renderApp('/', {
+        installation: makeInstallation(),
+        api: { ...API_RESULT, annualSavingsEur: 0, paybackYears: null, paybackLabel: 'Délai non calculable : aucune économie' },
+      });
+
+      expect(await screen.findByText('Délai non calculable : aucune économie')).toBeOnTheScreen();
     });
 
     it('opens the installation sheet', async () => {

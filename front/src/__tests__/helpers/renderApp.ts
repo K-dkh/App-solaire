@@ -14,6 +14,8 @@ export const API_RESULT: CalculationResult = {
   annualProductionKwh: 4800,
   annualSavingsEur: 1050,
   paybackYears: 8.5,
+  // 87.50 € saved every month: 1050 € a year.
+  monthly: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, productionKwh: 400, savingsEur: 87.5 })),
 };
 
 interface RenderAppOptions {
@@ -117,8 +119,16 @@ function toDashboardReply(result: CalculationResult) {
     annualSavingsEur: result.annualSavingsEur,
     payback:
       years === null
-        ? null
-        : { calculable: true, annees: Math.floor(years), mois: Math.round((years % 1) * 12), libelle: '' },
+        ? result.paybackLabel
+          ? { calculable: false, annees: null, mois: null, libelle: result.paybackLabel }
+          : null
+        : {
+            calculable: true,
+            annees: Math.floor(years),
+            mois: Math.round((years % 1) * 12),
+            libelle: result.paybackLabel ?? '',
+          },
+    monthly: result.monthly ?? [],
     missing: [],
   };
 }
@@ -140,7 +150,8 @@ export async function renderApp(
   }
 
   // The mock answers like the API: the list of installations and their finances (the server copy is the
-  // saved installation, when it has a server id), the dashboard figures and the deletion.
+  // saved installation, when it has a server id), the dashboard figures (dashboard route and stateless
+  // calculation route) and the deletion.
   const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
   const fetchMock = jest.fn<typeof fetch>((input, init) => {
     if (api === 'offline') {
@@ -174,6 +185,9 @@ export async function renderApp(
     }
     if (init?.method === 'DELETE') {
       return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    if (url.endsWith('/api/v1/calculations')) {
+      return json(api);
     }
     if (url.endsWith('/tableau-de-bord')) {
       return json(toDashboardReply(api as CalculationResult));
