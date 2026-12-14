@@ -137,11 +137,10 @@ describe('Tab bar', () => {
     }
   });
 
-  it('/production shows a placeholder until its sprint', async () => {
+  it('/production is the production screen: it asks to save the installation first', async () => {
     await renderApp('/production');
 
-    expect(await screen.findByText(/Graphiques de production par jour, mois et année/)).toBeOnTheScreen();
-    expect(screen.getByText('Prévu au sprint 3')).toBeOnTheScreen();
+    expect(await screen.findByText(/connectez-vous et enregistrez-la pour la voir/)).toBeOnTheScreen();
   });
 
   it('/meteo is the weather screen: it asks to save the installation first', async () => {

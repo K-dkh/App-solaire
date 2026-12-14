@@ -1,4 +1,5 @@
 import type { Installation, Orientation, PanelTypeId } from '../domain/types';
+import type { ProductionHistory } from '../domain/production';
 import type { ManualWeather, WeatherDay } from '../domain/weather';
 import { loadSession, notifySessionExpired } from './auth';
 import { API_URL } from './config';
@@ -265,6 +266,11 @@ export function saveManualWeather(remoteId: number, date: string, weather: Manua
 /** FCT-23: gives back the automatic forecast for a day. */
 export async function clearManualWeather(remoteId: number, date: string): Promise<void> {
   await authorizedRequest('DELETE', `/installations/${remoteId}/meteo/${date}`);
+}
+
+/** FCT-32: simulated production of the last 12 months (the archive of the weather can be slow to answer). */
+export function fetchProductionHistory(remoteId: number): Promise<ProductionHistory> {
+  return authorizedRequest('GET', `/installations/${remoteId}/historique`, undefined, DASHBOARD_TIMEOUT_MS);
 }
 
 /** The account of the logged-in user (FCT-04). */

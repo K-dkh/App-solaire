@@ -2,6 +2,7 @@ import { jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { renderRouter } from 'expo-router/testing-library';
 
+import type { HistoryDay, ProductionHistory } from '../../domain/production';
 import type { Installation } from '../../domain/types';
 import { toIsoDate } from '../../domain/weather';
 import type { WeatherDay } from '../../domain/weather';
@@ -25,6 +26,8 @@ interface RenderAppOptions {
   /** Answer of the consumption route (an estimate by default). */
   /** Answer of the weather route (a forecast of 7 days by default). */
   weather?: ReturnType<typeof makeWeather>;
+  /** Answer of the history route. */
+  history?: ProductionHistory;
   consumption?: typeof SIMULATED_CONSUMPTION | { source: string; monthlyKwh: number[]; annualKwh: number };
 }
 
@@ -60,6 +63,30 @@ export function makeWeather(overrides: Partial<{ stale: boolean; days: WeatherDa
     };
   });
   return { installationId: 42, updatedAt: new Date().toISOString(), stale: false, days, ...overrides };
+}
+
+/**
+ * A history of 365 days (from 2025-12-01 to 2026-11-30), as the API answers it.
+ * Each day produces 1 to 10 kWh, in a cycle of 7 days: the best day of the year is a "+6" day, e.g. 2025-12-07.
+ */
+export function makeHistory(): ProductionHistory {
+  const daily: HistoryDay[] = Array.from({ length: 365 }, (_, index) => {
+    const date = new Date(Date.UTC(2025, 11, 1 + index)).toISOString().slice(0, 10);
+    const productionKwh = 1 + (index % 7) * 1.5;
+    return { date, sunshineKwhM2: productionKwh / 2, productionKwh };
+  });
+  const totals = new Map<string, number>();
+  for (const day of daily) {
+    totals.set(day.date.slice(0, 7), (totals.get(day.date.slice(0, 7)) ?? 0) + day.productionKwh);
+  }
+  return {
+    installationId: 42,
+    from: daily[0].date,
+    to: daily[364].date,
+    totalProductionKwh: daily.reduce((sum, day) => sum + day.productionKwh, 0),
+    monthly: [...totals].map(([month, productionKwh]) => ({ month, productionKwh })),
+    daily,
+  };
 }
 
 /** What the API stores of an installation: no address, a position rounded to ~1 km. */
@@ -102,7 +129,7 @@ function toDashboardReply(result: CalculationResult) {
  */
 export async function renderApp(
   initialUrl: string,
-  { installation, api = API_RESULT, loggedIn = false, consumption = SIMULATED_CONSUMPTION, weather = makeWeather() }: RenderAppOptions = {},
+  { installation, api = API_RESULT, loggedIn = false, consumption = SIMULATED_CONSUMPTION, weather = makeWeather(), history = makeHistory() }: RenderAppOptions = {},
 ) {
   await AsyncStorage.clear();
   if (loggedIn) {
@@ -123,6 +150,9 @@ export async function renderApp(
       return Promise.resolve(new Response(null, { status: 401 }));
     }
     const url = String(input);
+    if (url.endsWith('/historique')) {
+      return json(history);
+    }
     if (url.endsWith('/meteo')) {
       return json(weather);
     }

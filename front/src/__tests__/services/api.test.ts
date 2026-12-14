@@ -9,6 +9,7 @@ import {
   exportPersonalData,
   clearManualWeather,
   fetchConsumption,
+  fetchProductionHistory,
   fetchProfile,
   fetchRemoteInstallation,
   fetchWeather,
@@ -574,5 +575,21 @@ describe('account (FCT-04, FCT-05, FCT-06)', () => {
     await expect(exportPersonalData()).resolves.toEqual({ account: { id: 1 }, installations: [] });
 
     expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/utilisateurs/me/export');
+  });
+});
+
+describe('production history (FCT-32)', () => {
+  it('reads the history of the installation with the JWT of the user', async () => {
+    await logout();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ token: 'jwt-123', utilisateur: { email: 'kerene@exemple.fr' } }));
+    await login('kerene@exemple.fr', 'soleil2026');
+    fetchMock.mockReset();
+    const history = { installationId: 42, totalProductionKwh: 3000, monthly: [], daily: [] };
+    fetchMock.mockResolvedValueOnce(jsonResponse(history));
+
+    await expect(fetchProductionHistory(42)).resolves.toEqual(history);
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations/42/historique');
+    expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
   });
 });
