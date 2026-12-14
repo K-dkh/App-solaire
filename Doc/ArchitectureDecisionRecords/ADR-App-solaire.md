@@ -97,7 +97,7 @@ Un ADR (Architecture Decision Record) documente une décision importante : le co
 
 ## ADR-005 : Base de données relationnelle (PostgreSQL proposé)
 
-- **Statut :** Proposé, à réviser selon l'ADR-006 (la base ne contiendrait plus de données clients)
+- **Statut :** Proposé. Avec l'ADR-008, la base contient les comptes et les abonnements, mais pas les données des installations (ADR-006)
 - **Date :** 13/10/2026
 
 **Contexte.** Le sprint 1 porte sur l'API et la base de données. Les données (utilisateurs, installations, production simulée, consommation) sont structurées et liées entre elles.
@@ -118,7 +118,7 @@ Un ADR (Architecture Decision Record) documente une décision importante : le co
 
 ## ADR-006 : Données clients chiffrées sur l'appareil du client, API sans données clients
 
-- **Statut :** Proposé. Le PO a confirmé le principe (données accessibles uniquement au client), mais le stockage local reste une proposition de l'équipe, à confirmer selon sa réponse sur le multi-appareil
+- **Statut :** Proposé. Le PO a confirmé le principe (données accessibles uniquement au client), mais le stockage local reste une proposition de l'équipe, à confirmer selon sa réponse sur le multi-appareil. Maintenu le 10/12/2026 pour les données des installations, et complété par l'ADR-008 pour les comptes
 - **Date :** 13/10/2026
 
 **Contexte.** Le PO demande que les données des clients soient chiffrées avec une clé et que l'entreprise ne les gère pas, pour ne pas augmenter le coût pour les clients. Le plan présenté prévoyait des comptes et des installations stockés par l'API.
@@ -162,3 +162,36 @@ Un ADR (Architecture Decision Record) documente une décision importante : le co
 - Saisie manuelle de la météo : moins fiable, moins agréable à utiliser.
 - Appels directs depuis l'application : exposent davantage l'application et empêchent le cache partagé.
 
+---
+
+## ADR-008 : Comptes sur le serveur limités à l'identité et à l'abonnement
+
+- **Statut :** Proposé, à valider avec le PO
+- **Date :** 10/12/2026
+
+**Contexte.** L'application doit maintenant proposer une page de connexion avec e-mail et mot de passe, un « mot de passe oublié » par e-mail et un abonnement. Ces trois besoins ne fonctionnent pas sans un compte sur un serveur : il faut connaître l'e-mail pour envoyer un lien, et enregistrer le statut de l'abonnement. L'ADR-006 prévoyait au contraire des données uniquement sur l'appareil, sans compte, à la demande du PO (l'entreprise ne gère pas les données de ses clients).
+
+**Décision proposée.** Créer des comptes dans l'API, mais **limités à l'identité et à l'abonnement** :
+- le compte contient l'e-mail, le mot de passe haché avec BCrypt, la date du consentement RGPD et le statut de l'abonnement ;
+- la connexion renvoie un jeton JWT à durée limitée, gardé dans le coffre sécurisé du téléphone ;
+- « mot de passe oublié » envoie un lien à usage unique, valable 30 minutes, dont le jeton est stocké haché ;
+- le paiement passe par un prestataire (par exemple Stripe, en mode test pour la démo) : l'API ne voit ni ne stocke aucune donnée bancaire ;
+- les données des installations (adresse, panneaux, finances, consommation) **restent sur l'appareil**, comme le prévoit l'ADR-006.
+
+**Justification.**
+- Couvre la connexion, le mot de passe oublié et l'abonnement avec le minimum de données sur le serveur.
+- Respecte la demande du PO : l'entreprise ne détient pas les données des installations de ses clients.
+- Les comptes sont des données simples et liées : la base relationnelle de l'ADR-005 convient.
+
+**Alternatives écartées.**
+- Pas de compte (ADR-006 seul) : impossible d'envoyer un e-mail de réinitialisation ou de suivre un abonnement.
+- Toutes les données sur le serveur : permettrait le multi-appareil, mais contredit la demande du PO du 13/10 et augmente l'hébergement.
+
+**Conséquences.**
+- Il faut une base de données (ADR-005) et un hébergement pour l'API, avec un petit coût.
+- L'e-mail est une donnée personnelle : consentement à l'inscription, suppression du compte et de l'abonnement sur demande (RGPD).
+- Il faut un service d'envoi d'e-mails ; en démo, les e-mails sont capturés par un faux serveur SMTP.
+- Le paiement entre dans le périmètre, mais seulement pour l'abonnement (cahier des charges v0.3).
+- Tickets : FCT-01 (#5), FCT-02 (#6), FCT-03 (#7), FCT-29 (#56), FCT-30 (#57) et S5-01 (#58).
+
+**Reste à décider avec le PO.** Les formules et le prix de l'abonnement, et les fonctionnalités réservées aux abonnés.
