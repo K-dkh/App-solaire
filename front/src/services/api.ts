@@ -1,5 +1,5 @@
 import type { Installation, Orientation, PanelTypeId } from '../domain/types';
-import { loadSession } from './auth';
+import { loadSession, notifySessionExpired } from './auth';
 import { API_URL } from './config';
 
 export { API_URL };
@@ -108,6 +108,9 @@ async function authorizedRequest<T>(
       signal: controller.signal,
     });
     if (!response.ok) {
+      if (response.status === 401) {
+        notifySessionExpired();
+      }
       const error = (await response.json().catch(() => null)) as {
         message?: string;
         fieldErrors?: Record<string, string>;
@@ -220,4 +223,21 @@ export async function fetchRemoteInstallation(local: Installation | null): Promi
 /** Deletes the installation and its data on the server. */
 export async function deleteRemoteInstallation(remoteId: number): Promise<void> {
   await authorizedRequest('DELETE', `/installations/${remoteId}`);
+}
+
+/** Monthly consumption of the home: typed by the user ("saisie") or estimated from the household ("simulee"). */
+export interface Consumption {
+  source: 'saisie' | 'simulee';
+  monthlyKwh: number[];
+  annualKwh: number;
+}
+
+/** FCT-40: reads the monthly consumption of an installation (an estimate while the user has not typed any). */
+export function fetchConsumption(remoteId: number): Promise<Consumption> {
+  return authorizedRequest('GET', `/installations/${remoteId}/consommation`);
+}
+
+/** FCT-40: saves the 12 monthly values (January to December), in kWh. */
+export function saveConsumption(remoteId: number, monthlyKwh: number[]): Promise<Consumption> {
+  return authorizedRequest('PUT', `/installations/${remoteId}/consommation`, { monthlyKwh });
 }

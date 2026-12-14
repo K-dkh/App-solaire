@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AlertBanner, Card, PrimaryButton, Screen, StatCard } from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
 import { useInstallation } from '../../context/InstallationContext';
 import { computeNetCost, computeYieldPct, formatNumber, formatYearsAndMonths } from '../../domain/calculations';
 import { useCalculations } from '../../hooks/useCalculations';
@@ -12,6 +13,7 @@ import { colors } from '../../theme';
 export default function DashboardScreen() {
   const router = useRouter();
   const { installation, isLoading } = useInstallation();
+  const { sessionExpired } = useAuth();
   const calc = useCalculations(installation);
 
   if (isLoading) {
@@ -69,7 +71,11 @@ export default function DashboardScreen() {
         </Text>
       </View>
 
-      {calc.status === 'offline' ? (
+      {sessionExpired ? (
+        <Pressable onPress={() => router.push('/login')} accessibilityRole="button" accessibilityLabel="Se reconnecter">
+          <AlertBanner message="Votre session a expiré : appuyez ici pour vous reconnecter et afficher les chiffres du serveur." />
+        </Pressable>
+      ) : calc.status === 'offline' ? (
         <AlertBanner message="Serveur de calcul indisponible : seules les valeurs calculées sur l’appareil sont affichées." />
       ) : null}
 

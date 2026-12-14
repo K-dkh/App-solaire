@@ -102,6 +102,20 @@ describe('Home dashboard (FCT-44)', () => {
       expect(screen.getByText('Le délai de rentabilité s’affichera dès que l’API répondra.')).toBeOnTheScreen();
     });
 
+    it('tells the user to log in again when the session has expired, and opens the login screen', async () => {
+      await renderApp('/', { installation: SAVED, api: 'expired', loggedIn: true });
+
+      const banner = await screen.findByRole('button', { name: 'Se reconnecter' });
+      expect(screen.getByText(/Votre session a expiré/)).toBeOnTheScreen();
+      expect(screen.queryByText(/Serveur de calcul indisponible/)).not.toBeOnTheScreen();
+      expect(screen.getByText('21,1')).toBeOnTheScreen();
+
+      await user.press(banner);
+
+      expect(await screen.findByText('Connexion')).toBeOnTheScreen();
+      expect(screen).toHavePathname('/login');
+    });
+
     it('opens the installation sheet', async () => {
       await renderApp('/', { installation: makeInstallation() });
 

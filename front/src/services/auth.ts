@@ -101,6 +101,22 @@ export async function loadSession(): Promise<Session | null> {
   }
 }
 
+type SessionExpiredListener = () => void;
+const sessionExpiredListeners = new Set<SessionExpiredListener>();
+
+/** Calls `listener` whenever the API refuses the saved token (it is valid 60 minutes). Returns a function that stops listening. */
+export function onSessionExpired(listener: SessionExpiredListener): () => void {
+  sessionExpiredListeners.add(listener);
+  return () => {
+    sessionExpiredListeners.delete(listener);
+  };
+}
+
+/** Tells the app that the saved token was refused: the user has to log in again. */
+export function notifySessionExpired(): void {
+  sessionExpiredListeners.forEach((listener) => listener());
+}
+
 /** FCT-03, step 1: the API e-mails a link (valid 30 minutes) containing a one-time token. */
 export async function requestPasswordReset(email: string): Promise<void> {
   await post('/mot-de-passe-oublie', { email: normalizeEmail(email) });

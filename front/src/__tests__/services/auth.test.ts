@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { confirmPasswordReset, loadSession, login, logout, register, requestPasswordReset } from '../../services/auth';
+import {
+  confirmPasswordReset,
+  loadSession,
+  login,
+  logout,
+  notifySessionExpired,
+  onSessionExpired,
+  register,
+  requestPasswordReset,
+} from '../../services/auth';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -80,5 +89,16 @@ describe('account API client (FCT-01, FCT-02, FCT-03)', () => {
     await expect(loadSession()).resolves.toEqual({ email: 'kerene@exemple.fr', token: 'abc' });
     await logout();
     await expect(loadSession()).resolves.toBeNull();
+  });
+
+  it('tells the listeners that the session expired, until they stop listening', () => {
+    const listener = jest.fn();
+    const stop = onSessionExpired(listener);
+
+    notifySessionExpired();
+    stop();
+    notifySessionExpired();
+
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

@@ -7,6 +7,8 @@ import type { RegisterInput, Session } from '../services/auth';
 interface AuthContextValue {
   session: Session | null;
   isLoading: boolean;
+  /** The API refused the saved token: the user has to log in again to see the data of the server. */
+  sessionExpired: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
@@ -18,6 +20,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   useEffect(() => {
     auth
@@ -26,22 +29,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setIsLoading(false));
   }, []);
 
+  useEffect(() => auth.onSessionExpired(() => setSessionExpired(true)), []);
+
   const login = useCallback(async (email: string, password: string) => {
     setSession(await auth.login(email, password));
+    setSessionExpired(false);
   }, []);
 
   const register = useCallback(async (input: RegisterInput) => {
     setSession(await auth.register(input));
+    setSessionExpired(false);
   }, []);
 
   const logout = useCallback(async () => {
     await auth.logout();
     setSession(null);
+    setSessionExpired(false);
   }, []);
 
   const value = useMemo(
-    () => ({ session, isLoading, login, register, logout }),
-    [session, isLoading, login, register, logout],
+    () => ({ session, isLoading, sessionExpired, login, register, logout }),
+    [session, isLoading, sessionExpired, login, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

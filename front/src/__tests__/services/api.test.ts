@@ -5,14 +5,16 @@ import {
   ApiError,
   createInstallation,
   deleteRemoteInstallation,
+  fetchConsumption,
   fetchRemoteInstallation,
   fetchCalculations,
+  saveConsumption,
   saveFinances,
   toFinancesRequest,
   toInstallationRequest,
   updateInstallation,
 } from '../../services/api';
-import { login, logout } from '../../services/auth';
+import { login, logout, onSessionExpired } from '../../services/auth';
 import { makeInstallation } from '../helpers/fixtures';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -264,13 +266,31 @@ describe('installation requests (FCT-07, FCT-08, FCT-10)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('asks to log in again when the token is refused', async () => {
+  it('asks to log in again when the token is refused, and tells the app that the session expired', async () => {
     await logIn();
+    const expired = jest.fn();
+    const stop = onSessionExpired(expired);
     fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Unauthorized' }, 401));
+
     await expect(createInstallation(installation)).rejects.toMatchObject({
       status: 401,
       message: 'Votre session a expiré, reconnectez-vous.',
     });
+
+    stop();
+    expect(expired).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not say the session expired for other errors, nor when nobody is logged in', async () => {
+    const expired = jest.fn();
+    const stop = onSessionExpired(expired);
+    await expect(createInstallation(installation)).rejects.toMatchObject({ status: 401 });
+    await logIn();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Données invalides' }, 400));
+    await expect(createInstallation(installation)).rejects.toMatchObject({ status: 400 });
+    stop();
+
+    expect(expired).not.toHaveBeenCalled();
   });
 
   it('carries the message and the field errors of a 400', async () => {
@@ -416,5 +436,35 @@ describe('installation of the server (FCT-12)', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations/42');
     expect(fetchMock.mock.calls[0][1]?.method).toBe('DELETE');
     expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
+  });
+});
+
+describe('monthly consumption (FCT-40)', () => {
+  const CONSUMPTION = { installationId: 42, source: 'simulee', monthlyKwh: Array(12).fill(100), annualKwh: 1200 };
+
+  beforeEach(async () => {
+    await logout();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ token: 'jwt-123', utilisateur: { email: 'kerene@exemple.fr' } }));
+    await login('kerene@exemple.fr', 'soleil2026');
+    fetchMock.mockReset();
+  });
+
+  it('reads the consumption of the installation with the JWT of the user', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(CONSUMPTION));
+
+    await expect(fetchConsumption(42)).resolves.toMatchObject({ source: 'simulee', annualKwh: 1200 });
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations/42/consommation');
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('GET');
+    expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
+  });
+
+  it('saves the 12 monthly values', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...CONSUMPTION, source: 'saisie' }));
+
+    await expect(saveConsumption(42, Array(12).fill(100))).resolves.toMatchObject({ source: 'saisie' });
+
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('PUT');
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ monthlyKwh: Array(12).fill(100) });
   });
 });

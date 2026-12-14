@@ -17,10 +17,19 @@ interface RenderAppOptions {
   /** Installation already saved on the device before the app starts. */
   installation?: Installation;
   /** Answer of the API, or "offline" when it cannot be reached. */
-  api?: CalculationResult | 'offline';
+  api?: CalculationResult | 'offline' | 'expired';
   /** The user is logged in: the dashboard can then ask the API (JWT saved on the device). */
   loggedIn?: boolean;
+  /** Answer of the consumption route (an estimate by default). */
+  consumption?: typeof SIMULATED_CONSUMPTION | { source: string; monthlyKwh: number[]; annualKwh: number };
 }
+
+/** Estimated consumption the API answers while the user has typed nothing (January to December, kWh). */
+export const SIMULATED_CONSUMPTION = {
+  source: 'simulee',
+  monthlyKwh: [420, 380, 360, 320, 300, 280, 280, 280, 300, 320, 360, 400],
+  annualKwh: 4000,
+};
 
 /** What the API stores of an installation: no address, a position rounded to ~1 km. */
 function toServerInstallation(installation: Installation) {
@@ -62,7 +71,7 @@ function toDashboardReply(result: CalculationResult) {
  */
 export async function renderApp(
   initialUrl: string,
-  { installation, api = API_RESULT, loggedIn = false }: RenderAppOptions = {},
+  { installation, api = API_RESULT, loggedIn = false, consumption = SIMULATED_CONSUMPTION }: RenderAppOptions = {},
 ) {
   await AsyncStorage.clear();
   if (loggedIn) {
@@ -79,12 +88,22 @@ export async function renderApp(
     if (api === 'offline') {
       return Promise.reject(new TypeError('Network request failed'));
     }
+    if (api === 'expired') {
+      return Promise.resolve(new Response(null, { status: 401 }));
+    }
     const url = String(input);
+    if (url.endsWith('/consommation')) {
+      if (init?.method === 'PUT') {
+        const monthlyKwh = (JSON.parse(String(init.body)) as { monthlyKwh: number[] }).monthlyKwh;
+        return json({ source: 'saisie', monthlyKwh, annualKwh: monthlyKwh.reduce((a, b) => a + b, 0) });
+      }
+      return json(consumption);
+    }
     if (init?.method === 'DELETE') {
       return Promise.resolve(new Response(null, { status: 204 }));
     }
     if (url.endsWith('/tableau-de-bord')) {
-      return json(toDashboardReply(api));
+      return json(toDashboardReply(api as CalculationResult));
     }
     if (url.endsWith('/finances') && installation?.remoteId !== undefined) {
       return json({
