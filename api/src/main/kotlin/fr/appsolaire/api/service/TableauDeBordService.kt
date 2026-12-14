@@ -1,5 +1,6 @@
 package fr.appsolaire.api.service
 
+import fr.appsolaire.api.dto.CalculationMonth
 import fr.appsolaire.api.dto.MeteoJourResponse
 import fr.appsolaire.api.dto.TableauDeBordResponse
 import fr.appsolaire.api.entity.Installation
@@ -76,6 +77,9 @@ class TableauDeBordService(
             selfConsumptionRatePercent = economies?.tauxAutoconsommationPourcent,
             netCostEur = coutNet,
             payback = rentabilite,
+            monthly = productionMensuelle?.mapIndexed { i, kwh ->
+                CalculationMonth(i + 1, Math.round(kwh * 100) / 100.0, economies?.mois?.get(i)?.economiesEur)
+            } ?: emptyList(),
             missing = manque
         )
     }

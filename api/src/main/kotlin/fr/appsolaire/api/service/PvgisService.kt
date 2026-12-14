@@ -40,17 +40,28 @@ class PvgisService {
         else -> 0
     }
 
-    fun production(installation: Installation): ProductionPvgis {
-        val puissanceKw = installation.puissanceCreteWc / 1000.0
-        val angle = installation.inclinaisonDeg
-        val aspect = aspect(installation.orientation)
-        val cle = "${installation.latitude},${installation.longitude},$puissanceKw,$angle,$aspect"
+    fun production(installation: Installation): ProductionPvgis =
+        production(
+            installation.latitude,
+            installation.longitude,
+            installation.puissanceCreteWc,
+            installation.inclinaisonDeg,
+            aspect(installation.orientation)
+        )
+
+    /**
+     * Monthly and yearly production for raw parameters (stateless calculation, ADR-006).
+     * [aspect] follows the PVGIS convention: 0 = south, 90 = west, -90 = east, 180 = north.
+     */
+    fun production(latitude: Double, longitude: Double, peakPowerWc: Double, tiltDeg: Int, aspect: Int): ProductionPvgis {
+        val puissanceKw = peakPowerWc / 1000.0
+        val cle = "$latitude,$longitude,$puissanceKw,$tiltDeg,$aspect"
 
         val existant = cache[cle]
         if (existant != null && Duration.between(existant.horodatage, Instant.now()) < dureeCache) {
             return existant.valeur
         }
-        val valeur = appelerPvgis(installation.latitude, installation.longitude, puissanceKw, angle, aspect)
+        val valeur = appelerPvgis(latitude, longitude, puissanceKw, tiltDeg, aspect)
         cache[cle] = EntreeCache(Instant.now(), valeur)
         return valeur
     }
