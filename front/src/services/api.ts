@@ -1,4 +1,4 @@
-import type { Installation } from '../domain/types';
+import type { Installation, Orientation, PanelTypeId } from '../domain/types';
 import { loadSession } from './auth';
 import { API_URL } from './config';
 
@@ -89,7 +89,7 @@ export function toFinancesRequest(installation: Installation) {
  * expired, 404: unknown installation), and any other error when the API is unreachable.
  */
 async function authorizedRequest<T>(
-  method: 'GET' | 'POST' | 'PUT',
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: string,
   body?: unknown,
   timeoutMs = TIMEOUT_MS,
@@ -120,6 +120,9 @@ async function authorizedRequest<T>(
         error?.fieldErrors ?? {},
       );
     }
+    if (response.status === 204) {
+      return undefined as T;
+    }
     return (await response.json()) as T;
   } finally {
     clearTimeout(timer);
@@ -139,4 +142,82 @@ export async function updateInstallation(remoteId: number, installation: Install
 /** FCT-10: saves the cost, the subsidies and the electricity price of a saved installation. */
 export async function saveFinances(remoteId: number, installation: Installation): Promise<void> {
   await authorizedRequest('PUT', `/installations/${remoteId}/finances`, toFinancesRequest(installation));
+}
+
+/** Answer of GET /api/v1/installations: no address (only a position rounded to ~1 km) and no finances. */
+interface InstallationReply {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  panelType: PanelTypeId;
+  panelCount: number;
+  peakPowerWc: number;
+  surfaceM2: number;
+  orientation: Orientation;
+  tiltDeg: number;
+  createdAt: string;
+}
+
+/** Answer of GET /api/v1/installations/{id}/finances: each value is null until the user enters it. */
+interface FinancesReply {
+  totalCostEur?: number | null;
+  subsidiesEur?: number | null;
+  kwhPriceEur?: number | null;
+}
+
+/**
+ * FCT-12: reads the user's installation on the server, which is the source of truth.
+ * The address is never sent to the server (GDPR): it is taken from the copy kept on the device,
+ * and stays empty on a new device. The app handles one installation: the one already known on
+ * this device, otherwise the latest one. Returns `local` itself when nothing changed, and null
+ * when the user has no installation on the server.
+ */
+export async function fetchRemoteInstallation(local: Installation | null): Promise<Installation | null> {
+  const list = await authorizedRequest<InstallationReply[]>('GET', '/installations');
+  const remote = list.find((item) => item.id === local?.remoteId) ?? list.reduce<InstallationReply | null>(
+    (latest, item) => (latest === null || item.id > latest.id ? item : latest),
+    null,
+  );
+  if (remote === null) {
+    return null;
+  }
+  const finances = await authorizedRequest<FinancesReply>('GET', `/installations/${remote.id}/finances`);
+  const known = local?.remoteId === remote.id ? local : null;
+  const merged: Installation = {
+    id: known?.id ?? `remote-${remote.id}`,
+    remoteId: remote.id,
+    name: remote.name,
+    address: known?.address ?? '',
+    coordinates: { latitude: remote.latitude, longitude: remote.longitude },
+    panelType: remote.panelType,
+    panelCount: remote.panelCount,
+    peakPowerWc: remote.peakPowerWc,
+    surfaceM2: remote.surfaceM2,
+    orientation: remote.orientation,
+    tiltDeg: remote.tiltDeg,
+    costEur: finances.totalCostEur ?? 0,
+    subsidiesEur: finances.subsidiesEur ?? 0,
+    electricityPriceEurPerKwh: finances.kwhPriceEur ?? 0,
+    createdAt: remote.createdAt,
+    updatedAt: known?.updatedAt ?? remote.createdAt,
+  };
+  if (known === null) {
+    return merged;
+  }
+  // Same content as on the device: keep the device copy, so nothing is recalculated for nothing.
+  const fields = [
+    'name', 'panelType', 'panelCount', 'peakPowerWc', 'surfaceM2', 'orientation', 'tiltDeg',
+    'costEur', 'subsidiesEur', 'electricityPriceEurPerKwh',
+  ] as const;
+  const unchanged =
+    fields.every((field) => known[field] === merged[field]) &&
+    known.coordinates?.latitude === remote.latitude &&
+    known.coordinates?.longitude === remote.longitude;
+  return unchanged ? known : { ...merged, updatedAt: new Date().toISOString() };
+}
+
+/** Deletes the installation and its data on the server. */
+export async function deleteRemoteInstallation(remoteId: number): Promise<void> {
+  await authorizedRequest('DELETE', `/installations/${remoteId}`);
 }

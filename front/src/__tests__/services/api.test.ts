@@ -4,6 +4,8 @@ import {
   API_URL,
   ApiError,
   createInstallation,
+  deleteRemoteInstallation,
+  fetchRemoteInstallation,
   fetchCalculations,
   saveFinances,
   toFinancesRequest,
@@ -285,5 +287,134 @@ describe('installation requests (FCT-07, FCT-08, FCT-10)', () => {
     await logIn();
     fetchMock.mockResolvedValueOnce(new Response('oops', { status: 500 }));
     await expect(createInstallation(installation)).rejects.toMatchObject({ status: 500, message: "L'API a répondu avec le statut 500" });
+  });
+});
+
+describe('installation of the server (FCT-12)', () => {
+  const REMOTE = {
+    id: 42,
+    name: 'Ma maison',
+    latitude: 43.95,
+    longitude: 4.81,
+    panelType: 'monocrystalline',
+    panelCount: 10,
+    peakPowerWc: 4000,
+    surfaceM2: 19,
+    orientation: 'S',
+    tiltDeg: 30,
+    createdAt: '2026-11-09T10:00:00.000Z',
+  };
+  const FINANCES = { installationId: 42, totalCostEur: 9000, subsidiesEur: 1000, kwhPriceEur: 0.25 };
+
+  beforeEach(async () => {
+    await logout();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ token: 'jwt-123', utilisateur: { email: 'kerene@exemple.fr' } }));
+    await login('kerene@exemple.fr', 'soleil2026');
+    fetchMock.mockReset();
+  });
+
+  it('returns null when the user has no installation on the server', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
+
+    await expect(fetchRemoteInstallation(null)).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('builds the installation from the list and the finances, with the JWT of the user', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([REMOTE])).mockResolvedValueOnce(jsonResponse(FINANCES));
+
+    const installation = await fetchRemoteInstallation(null);
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations');
+    expect(fetchMock.mock.calls[1][0]).toBe('http://localhost:8080/api/v1/installations/42/finances');
+    expect(fetchMock.mock.calls[1][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
+    expect(installation).toEqual({
+      id: 'remote-42',
+      remoteId: 42,
+      name: 'Ma maison',
+      address: '',
+      coordinates: { latitude: 43.95, longitude: 4.81 },
+      panelType: 'monocrystalline',
+      panelCount: 10,
+      peakPowerWc: 4000,
+      surfaceM2: 19,
+      orientation: 'S',
+      tiltDeg: 30,
+      costEur: 9000,
+      subsidiesEur: 1000,
+      electricityPriceEurPerKwh: 0.25,
+      createdAt: '2026-11-09T10:00:00.000Z',
+      updatedAt: '2026-11-09T10:00:00.000Z',
+    });
+  });
+
+  it('takes the latest installation when the device does not know any', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse([{ ...REMOTE, id: 7 }, { ...REMOTE, id: 51 }, { ...REMOTE, id: 9 }]))
+      .mockResolvedValueOnce(jsonResponse(FINANCES));
+
+    await expect(fetchRemoteInstallation(null)).resolves.toMatchObject({ remoteId: 51 });
+    expect(fetchMock.mock.calls[1][0]).toBe('http://localhost:8080/api/v1/installations/51/finances');
+  });
+
+  it('keeps the installation of the device when the server has the same one', async () => {
+    const local = makeInstallation({ remoteId: 42 });
+    fetchMock.mockResolvedValueOnce(jsonResponse([REMOTE, { ...REMOTE, id: 60 }])).mockResolvedValueOnce(jsonResponse(FINANCES));
+
+    await expect(fetchRemoteInstallation(local)).resolves.toBe(local);
+  });
+
+  it('takes the changes made elsewhere, and keeps the address and the id of the device', async () => {
+    const local = makeInstallation({ remoteId: 42 });
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse([{ ...REMOTE, panelCount: 12 }]))
+      .mockResolvedValueOnce(jsonResponse({ ...FINANCES, totalCostEur: 11000 }));
+
+    const installation = await fetchRemoteInstallation(local);
+
+    expect(installation).toMatchObject({
+      id: local.id,
+      address: local.address,
+      panelCount: 12,
+      costEur: 11000,
+      createdAt: local.createdAt,
+    });
+    expect(installation?.updatedAt).not.toBe(local.updatedAt);
+  });
+
+  it('notices a moved position', async () => {
+    const local = makeInstallation({ remoteId: 42 });
+    fetchMock.mockResolvedValueOnce(jsonResponse([{ ...REMOTE, latitude: 44.1 }])).mockResolvedValueOnce(jsonResponse(FINANCES));
+
+    await expect(fetchRemoteInstallation(local)).resolves.toMatchObject({ coordinates: { latitude: 44.1, longitude: 4.81 } });
+  });
+
+  it('counts the finances not entered yet as 0', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse([REMOTE]))
+      .mockResolvedValueOnce(jsonResponse({ installationId: 42, totalCostEur: null, subsidiesEur: null, kwhPriceEur: null }));
+
+    await expect(fetchRemoteInstallation(null)).resolves.toMatchObject({
+      costEur: 0,
+      subsidiesEur: 0,
+      electricityPriceEurPerKwh: 0,
+    });
+  });
+
+  it('fails when the user is not logged in, without calling the API', async () => {
+    await logout();
+
+    await expect(fetchRemoteInstallation(null)).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('deletes the installation on the server', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await expect(deleteRemoteInstallation(42)).resolves.toBeUndefined();
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations/42');
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('DELETE');
+    expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
   });
 });

@@ -8,14 +8,16 @@ const user = userEvent.setup();
 
 // An installation already saved on the server (id 42) and a logged-in user: the dashboard can ask the API.
 const SAVED = makeInstallation({ remoteId: 42 });
+const dashboardCalls = (fetchMock: { mock: { calls: unknown[][] } }) =>
+  fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/tableau-de-bord'));
 
 describe('Home dashboard (FCT-44)', () => {
   describe('without installation', () => {
-    it('welcomes the user and explains that the data stays on the device', async () => {
+    it('welcomes the user and explains that the address stays on the device', async () => {
       await renderApp('/');
 
       expect(await screen.findByText('Suivez votre production solaire')).toBeOnTheScreen();
-      expect(screen.getByText('Vos données restent sur votre appareil.')).toBeOnTheScreen();
+      expect(screen.getByText('Votre adresse reste sur votre appareil : seule une position approximative est enregistrée.')).toBeOnTheScreen();
     });
 
     it('does not call the API', async () => {
@@ -64,9 +66,9 @@ describe('Home dashboard (FCT-44)', () => {
       const { fetchMock } = await renderApp('/', { installation: SAVED, loggedIn: true });
 
       await screen.findByText('4 800');
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations/42/tableau-de-bord');
-      expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
+      expect(dashboardCalls(fetchMock)).toHaveLength(1);
+      expect(dashboardCalls(fetchMock)[0][0]).toBe('http://localhost:8080/api/v1/installations/42/tableau-de-bord');
+      expect(dashboardCalls(fetchMock)[0][1]).toMatchObject({ headers: { Authorization: 'Bearer jwt-123' } });
     });
 
     it('does not ask the API when the user is not logged in', async () => {
@@ -82,7 +84,7 @@ describe('Home dashboard (FCT-44)', () => {
       const { fetchMock } = await renderApp('/', { installation: makeInstallation(), loggedIn: true });
 
       expect(await screen.findByText('Le délai de rentabilité s’affichera dès que l’API répondra.')).toBeOnTheScreen();
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(dashboardCalls(fetchMock)).toHaveLength(0);
     });
 
     it('still shows the yield computed on the device when the API is down', async () => {

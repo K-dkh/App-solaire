@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 
 import {
+  AlertBanner,
   BackHeader,
   Card,
   DestructiveButton,
@@ -15,6 +16,7 @@ import {
 import { useInstallation } from '../../context/InstallationContext';
 import { computeNetCost, computeYieldPct, formatNumber } from '../../domain/calculations';
 import { getOrientationLabel, getPanelType } from '../../domain/panelTypes';
+import { ApiError } from '../../services/api';
 import { colors, MARGIN } from '../../theme';
 
 function Value({ children, color = colors.dark }: { children: string; color?: string }) {
@@ -26,13 +28,14 @@ export default function InstallationSheetScreen() {
   const router = useRouter();
   const { installation, remove } = useInstallation();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   if (!installation) {
     return (
       <Screen footer={<PrimaryButton title="Décrire mon installation →" onPress={() => router.replace('/installation/setup')} />}>
         <BackHeader title="Mon installation" onBack={goBack} />
-        <Text style={styles.empty}>Aucune installation enregistrée sur cet appareil.</Text>
+        <Text style={styles.empty}>Aucune installation enregistrée.</Text>
       </Screen>
     );
   }
@@ -45,7 +48,15 @@ export default function InstallationSheetScreen() {
 
   const onDelete = async () => {
     setConfirmDelete(false);
-    await remove();
+    setDeleteError(null);
+    try {
+      await remove();
+    } catch (error) {
+      setDeleteError(
+        error instanceof ApiError ? error.message : 'Le serveur est injoignable : l’installation n’a pas été supprimée.',
+      );
+      return;
+    }
     router.dismissTo('/');
   };
 
@@ -91,6 +102,8 @@ export default function InstallationSheetScreen() {
         />
       </Card>
 
+      {deleteError ? <AlertBanner type="error" message={deleteError} /> : null}
+
       <SecondaryButton title="Modifier mon installation" icon="edit-2" onPress={() => router.push('/installation/setup')} />
       <DestructiveButton title="Supprimer mon installation" onPress={() => setConfirmDelete(true)} />
 
@@ -100,7 +113,7 @@ export default function InstallationSheetScreen() {
           <Card style={styles.dialog}>
             <Text style={styles.dialogTitle}>Supprimer mon installation</Text>
             <Text style={styles.dialogText}>
-              Cette action est irréversible. Toutes les données de l’installation seront supprimées de cet appareil.
+              Cette action est irréversible. Toutes les données de l’installation seront supprimées de cet appareil et du serveur.
             </Text>
             <DestructiveButton title="Confirmer la suppression" onPress={onDelete} />
             <SecondaryButton title="Annuler" onPress={() => setConfirmDelete(false)} />

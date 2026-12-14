@@ -22,6 +22,23 @@ interface RenderAppOptions {
   loggedIn?: boolean;
 }
 
+/** What the API stores of an installation: no address, a position rounded to ~1 km. */
+function toServerInstallation(installation: Installation) {
+  return {
+    id: installation.remoteId,
+    name: installation.name,
+    latitude: installation.coordinates?.latitude,
+    longitude: installation.coordinates?.longitude,
+    panelType: installation.panelType,
+    panelCount: installation.panelCount,
+    peakPowerWc: installation.peakPowerWc,
+    surfaceM2: installation.surfaceM2,
+    orientation: installation.orientation,
+    tiltDeg: installation.tiltDeg,
+    createdAt: installation.createdAt,
+  };
+}
+
 /** The answer of GET /installations/{id}/tableau-de-bord that gives these figures. */
 function toDashboardReply(result: CalculationResult) {
   const years = result.paybackYears;
@@ -55,11 +72,33 @@ export async function renderApp(
     await saveInstallation(installation);
   }
 
-  const fetchMock = jest.fn<typeof fetch>(() =>
-    api === 'offline'
-      ? Promise.reject(new TypeError('Network request failed'))
-      : Promise.resolve(new Response(JSON.stringify(toDashboardReply(api)), { status: 200 })),
-  );
+  // The mock answers like the API: the list of installations and their finances (the server copy is the
+  // saved installation, when it has a server id), the dashboard figures and the deletion.
+  const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+  const fetchMock = jest.fn<typeof fetch>((input, init) => {
+    if (api === 'offline') {
+      return Promise.reject(new TypeError('Network request failed'));
+    }
+    const url = String(input);
+    if (init?.method === 'DELETE') {
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    if (url.endsWith('/tableau-de-bord')) {
+      return json(toDashboardReply(api));
+    }
+    if (url.endsWith('/finances') && installation?.remoteId !== undefined) {
+      return json({
+        installationId: installation.remoteId,
+        totalCostEur: installation.costEur,
+        subsidiesEur: installation.subsidiesEur,
+        kwhPriceEur: installation.electricityPriceEurPerKwh,
+      });
+    }
+    if (url.endsWith('/api/v1/installations')) {
+      return json(installation?.remoteId === undefined ? [] : [toServerInstallation(installation)]);
+    }
+    return Promise.resolve(new Response('{}', { status: 404 }));
+  });
   globalThis.fetch = fetchMock as unknown as typeof fetch;
 
   const result = await renderRouter('./src/app', { initialUrl });

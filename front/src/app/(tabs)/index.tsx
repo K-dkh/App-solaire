@@ -41,7 +41,7 @@ export default function DashboardScreen() {
         </Card>
         <View style={styles.privacyRow}>
           <Feather name="lock" size={14} color={colors.slate} />
-          <Text style={styles.privacy}>Vos données restent sur votre appareil.</Text>
+          <Text style={styles.privacy}>Votre adresse reste sur votre appareil : seule une position approximative est enregistrée.</Text>
         </View>
       </Screen>
     );
