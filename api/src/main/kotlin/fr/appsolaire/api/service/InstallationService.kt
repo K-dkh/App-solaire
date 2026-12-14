@@ -2,14 +2,21 @@ package fr.appsolaire.api.service
 
 import fr.appsolaire.api.dto.CreateInstallationRequest
 import fr.appsolaire.api.entity.Installation
+import fr.appsolaire.api.repository.ConsommationMensuelleRepository
 import fr.appsolaire.api.repository.InstallationRepository
+import fr.appsolaire.api.repository.MeteoJourRepository
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
 import fr.appsolaire.api.dto.FinancesRequest
 
 @Service
-class InstallationService(private val installationRepository: InstallationRepository) {
+class InstallationService(
+    private val installationRepository: InstallationRepository,
+    private val consommationRepository: ConsommationMensuelleRepository,
+    private val meteoRepository: MeteoJourRepository
+) {
 
     /**
      * Creates an installation for the given user. The request is assumed to be validated,
@@ -30,6 +37,15 @@ class InstallationService(private val installationRepository: InstallationReposi
                 inclinaisonDeg = request.tiltDeg!!
             )
         )
+
+    /** Supprime l'installation et ses données (consommation, météo), comme le fait la suppression du compte. */
+    @Transactional
+    fun supprimer(installation: Installation) {
+        val id = installation.id!!
+        consommationRepository.deleteByInstallationId(id)
+        meteoRepository.deleteByInstallationId(id)
+        installationRepository.delete(installation)
+    }
 
     fun listerPourUtilisateur(utilisateurId: Long): List<Installation> =
         installationRepository.findByUtilisateurId(utilisateurId)

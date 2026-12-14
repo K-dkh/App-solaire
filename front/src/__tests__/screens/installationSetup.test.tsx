@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as Location from 'expo-location';
-import { screen, userEvent } from '@testing-library/react-native';
+import { screen, userEvent, waitFor } from '@testing-library/react-native';
 
-import { ApiError, createInstallation, saveFinances } from '../../services/api';
+import { ApiError, createInstallation, saveFinances, updateInstallation } from '../../services/api';
 import { loadInstallation } from '../../storage/installationStorage';
 import { makeInstallation } from '../helpers/fixtures';
 import { renderApp } from '../helpers/renderApp';
@@ -19,12 +19,14 @@ jest.mock('../../services/api', () => ({
   ...jest.requireActual<typeof import('../../services/api')>('../../services/api'),
   createInstallation: jest.fn(),
   saveFinances: jest.fn(),
+  updateInstallation: jest.fn(),
 }));
 const requestPermission = jest.mocked(Location.requestForegroundPermissionsAsync);
 const getPosition = jest.mocked(Location.getCurrentPositionAsync);
 const geocode = jest.mocked(Location.geocodeAsync);
 const createInstallationMock = jest.mocked(createInstallation);
 const saveFinancesMock = jest.mocked(saveFinances);
+const updateInstallationMock = jest.mocked(updateInstallation);
 
 const user = userEvent.setup();
 
@@ -50,6 +52,7 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
     geocode.mockReset();
     createInstallationMock.mockReset();
     saveFinancesMock.mockReset();
+    updateInstallationMock.mockReset();
   });
 
   describe('step 1: location (FCT-08)', () => {
@@ -246,6 +249,7 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
 
       expect(await screen.findByText('8 000 € investis (aides déduites)')).toBeOnTheScreen();
       expect(createInstallationMock).toHaveBeenCalledTimes(1);
+      expect(updateInstallationMock).toHaveBeenCalledWith(42, expect.anything());
       expect(saveFinancesMock).toHaveBeenCalledTimes(2);
     });
 
@@ -299,7 +303,41 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
       expect(await screen.findByText('Investissement net')).toBeOnTheScreen();
       expect(screen).toHavePathname('/installation');
       const updated = await loadInstallation();
-      expect(updated).toMatchObject({ id: saved.id, createdAt: saved.createdAt, costEur: 10000 });
+      expect(updated).toMatchObject({ id: saved.id, createdAt: saved.createdAt, costEur: 10000, remoteId: 42 });
+      // FCT-13: the changes go to the same installation on the server, and nothing is created.
+      expect(updateInstallationMock).toHaveBeenCalledWith(42, expect.objectContaining({ costEur: 10000 }));
+      expect(saveFinancesMock).toHaveBeenCalledWith(42, expect.objectContaining({ costEur: 10000 }));
+      expect(createInstallationMock).not.toHaveBeenCalled();
+    });
+
+    it('keeps the saved installation unchanged when the server no longer knows it', async () => {
+      const saved = makeInstallation({ costEur: 9000, remoteId: 42 });
+      updateInstallationMock.mockRejectedValueOnce(new ApiError(404, 'Installation introuvable'));
+      await renderApp('/installation/setup', { installation: saved });
+
+      await user.press(await screen.findByRole('button', { name: 'Continuer →' }));
+      await user.press(await screen.findByRole('button', { name: 'Continuer →' }));
+      await user.clear(await screen.findByLabelText("Coût d'installation (€)"));
+      await user.type(field("Coût d'installation (€)"), '10000');
+      await user.press(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
+
+      expect(await screen.findByText('Installation introuvable')).toBeOnTheScreen();
+      await expect(loadInstallation()).resolves.toMatchObject({ costEur: 9000 });
+      expect(saveFinancesMock).not.toHaveBeenCalled();
+    });
+
+    it('creates on the server an installation that only exists on the device', async () => {
+      const local = makeInstallation({ costEur: 9000 });
+      createInstallationMock.mockResolvedValueOnce({ id: 51 });
+      await renderApp('/installation/setup', { installation: local });
+
+      await user.press(await screen.findByRole('button', { name: 'Continuer →' }));
+      await user.press(await screen.findByRole('button', { name: 'Continuer →' }));
+      await user.press(await screen.findByRole('button', { name: 'Enregistrer les modifications' }));
+
+      await waitFor(() => expect(createInstallationMock).toHaveBeenCalledTimes(1));
+      expect(updateInstallationMock).not.toHaveBeenCalled();
+      await expect(loadInstallation()).resolves.toMatchObject({ remoteId: 51 });
     });
   });
   

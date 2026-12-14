@@ -11,7 +11,7 @@ export type CalculationState =
   | { status: 'offline' };
 
 /**
- * Asks the team's API for production, savings and payback (FCT-31, FCT-42, FCT-43).
+ * Asks the team's API for the dashboard: production, savings and payback (FCT-31, FCT-42, FCT-43, FCT-44).
  * Falls back to "offline" when the API is not running, so the screens never break.
  */
 export function useCalculations(installation: Installation | null): CalculationState {
