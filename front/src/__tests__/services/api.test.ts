@@ -8,6 +8,7 @@ import {
   saveFinances,
   toFinancesRequest,
   toInstallationRequest,
+  updateInstallation,
 } from '../../services/api';
 import { login, logout } from '../../services/auth';
 import { makeInstallation } from '../helpers/fixtures';
@@ -221,6 +222,25 @@ describe('installation requests (FCT-07, FCT-08, FCT-10)', () => {
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/api/v1/installations`);
     expect(fetchMock.mock.calls[0][1]?.method).toBe('POST');
     expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
+  });
+
+  it('sends the changes of a saved installation on its own route', async () => {
+    await logIn();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ id: 7 }));
+
+    await updateInstallation(7, installation);
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/api/v1/installations/7`);
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('PUT');
+    expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual(toInstallationRequest(installation));
+  });
+
+  it('says when the installation no longer exists on the server', async () => {
+    await logIn();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Installation introuvable' }, 404));
+
+    await expect(updateInstallation(7, installation)).rejects.toMatchObject({ status: 404, message: 'Installation introuvable' });
   });
 
   it('saves the finances on the finances route of the installation', async () => {

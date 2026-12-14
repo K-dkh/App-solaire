@@ -131,6 +131,11 @@ export function createInstallation(installation: Installation): Promise<{ id: nu
   return authorizedRequest('POST', '/installations', toInstallationRequest(installation));
 }
 
+/** FCT-13: sends the changes of an installation already saved on the server (same body as the creation). */
+export async function updateInstallation(remoteId: number, installation: Installation): Promise<void> {
+  await authorizedRequest('PUT', `/installations/${remoteId}`, toInstallationRequest(installation));
+}
+
 /** FCT-10: saves the cost, the subsidies and the electricity price of a saved installation. */
 export async function saveFinances(remoteId: number, installation: Installation): Promise<void> {
   await authorizedRequest('PUT', `/installations/${remoteId}/finances`, toFinancesRequest(installation));
