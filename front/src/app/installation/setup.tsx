@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import {
   BackHeader,
@@ -57,8 +57,26 @@ const toInput = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',
 
 /** Installation setup in 3 steps (FCT-10, FCT-11, FCT-12), as in the mock-up. */
 export default function InstallationSetupScreen() {
+  const { isLoading } = useInstallation();
+
+  // Bug fix: when this screen is the first one opened (deep link, web refresh),
+  // the installation is still being read from the device. The form only reads it
+  // once, when it is created, so we wait for the end of the loading before showing it.
+  if (isLoading) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator color={colors.amber} size="large" />
+      </View>
+    );
+  }
+  return <InstallationSetupForm />;
+}
+
+function InstallationSetupForm() {
   const router = useRouter();
   const { installation, save } = useInstallation();
+  // FCT-13: the same 3 steps are used to edit an existing installation.
+  const isEditing = installation !== null;
   const [step, setStep] = useState(1);
   const [values, setValues] = useState<InstallationFormValues>(installation ? toFormValues(installation) : EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -152,7 +170,11 @@ export default function InstallationSetupScreen() {
         draft.remoteId = created.id;
       }
       await save(draft);
-      router.dismissTo('/');
+      if (isEditing && router.canGoBack()) {
+        router.back();
+      } else {
+        router.dismissTo('/');
+      }
     } catch (error) {
       if (error instanceof ApiError) {
         const apiErrors: FormErrors = {};
@@ -185,7 +207,7 @@ export default function InstallationSetupScreen() {
     <View style={styles.footer}>
       {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
       <PrimaryButton
-        title={step < STEPS.length ? 'Continuer →' : 'Enregistrer mon installation'}
+        title={step < STEPS.length ? 'Continuer →' : isEditing ? 'Enregistrer les modifications' : 'Enregistrer mon installation'}
         onPress={next}
         loading={saving}
         disabled={step === 1 && values.address.trim() === '' && values.coordinates === null}
@@ -195,7 +217,7 @@ export default function InstallationSetupScreen() {
 
   return (
     <Screen footer={footer}>
-      <BackHeader title="Mon installation" onBack={back} />
+      <BackHeader title={isEditing ? 'Modifier mon installation' : 'Mon installation'} onBack={back} />
       <StepProgress step={step} total={STEPS.length} label={STEPS[step - 1].label} />
 
       {step === 1 ? (
@@ -332,6 +354,7 @@ export default function InstallationSetupScreen() {
 }
 
 const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   footer: { gap: 8 },
   submitError: { fontSize: 13, color: colors.red },
   row: { flexDirection: 'row', gap: 10 },

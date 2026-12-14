@@ -212,8 +212,6 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
   describe('editing (TC-10-03)', () => {
     it('starts from the saved values and keeps the same installation', async () => {
       const saved = makeInstallation({ costEur: 9000 });
-      // Real path: the sheet is opened first, so the installation is already loaded.
-      // Known issue: opened directly at start-up, the form stays empty (see the Sprint 1 test plan).
       await renderApp('/installation', { installation: saved });
       await user.press(await screen.findByRole('button', { name: /Modifier mon installation/ }));
 
@@ -223,11 +221,20 @@ describe('Installation setup (FCT-10, FCT-11, FCT-12)', () => {
       await user.press(continueButton());
       await user.clear(await screen.findByLabelText("Coût d'installation (€)"));
       await user.type(field("Coût d'installation (€)"), '10000');
-      await user.press(screen.getByRole('button', { name: 'Enregistrer mon installation' }));
+      await user.press(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
 
-      await screen.findByText('9 000 € investis (aides déduites)');
+      expect(await screen.findByText('Investissement net')).toBeOnTheScreen();
+      expect(screen).toHavePathname('/installation');
       const updated = await loadInstallation();
       expect(updated).toMatchObject({ id: saved.id, createdAt: saved.createdAt, costEur: 10000 });
     });
   });
+  
+    it('shows the saved values when the edit screen is opened directly at start-up', async () => {
+      const saved = makeInstallation();
+      await renderApp('/installation/setup', { installation: saved });
+
+      expect(await screen.findByText('Modifier mon installation')).toBeOnTheScreen();
+      expect(await screen.findByLabelText("Adresse de l'installation")).toHaveDisplayValue(saved.address);
+    });
 });
