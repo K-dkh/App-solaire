@@ -1,8 +1,4 @@
 # Runs the automated tests on every pull request and on every push to main.
-# A step is skipped while its project does not exist yet in the repository.
-#
-# To confirm once the team has agreed: folder names (api, back, front),
-# Maven as the Java build tool, and Java 21.
 
 name: CI
 
@@ -15,32 +11,50 @@ permissions:
   contents: read
 
 jobs:
-  java-tests:
-    name: Java tests (${{ matrix.project }})
+  api-tests:
+    name: API tests (Gradle, Java 21)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [api, back]
+    defaults:
+      run:
+        working-directory: api
+    # The Spring context test needs the database of api/docker-compose.yml (port 5433).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: appsolaire
+          POSTGRES_USER: solaire
+          POSTGRES_PASSWORD: solaire
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U solaire -d appsolaire"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
-      - name: Report missing project
-        if: hashFiles(format('{0}/pom.xml', matrix.project)) == ''
-        run: echo "::notice::No ${{ matrix.project }}/pom.xml found, tests skipped."
-
       - name: Set up Java
-        if: hashFiles(format('{0}/pom.xml', matrix.project)) != ''
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Fails if a test fails (NF-07).
       - name: Run tests
-        if: hashFiles(format('{0}/pom.xml', matrix.project)) != ''
-        working-directory: ${{ matrix.project }}
-        run: mvn --batch-mode verify
+        run: ./gradlew test --no-daemon
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-report
+          path: api/build/reports/tests/test
+          retention-days: 14
 
   front-tests:
     name: Front checks (lint, types, tests)
