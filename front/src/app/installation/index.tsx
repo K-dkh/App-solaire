@@ -104,6 +104,7 @@ export default function InstallationSheetScreen() {
 
       {deleteError ? <AlertBanner type="error" message={deleteError} /> : null}
 
+      <SecondaryButton title="Ma consommation" icon="bar-chart-2" onPress={() => router.push('/installation/consommation')} />
       <SecondaryButton title="Modifier mon installation" icon="edit-2" onPress={() => router.push('/installation/setup')} />
       <DestructiveButton title="Supprimer mon installation" onPress={() => setConfirmDelete(true)} />
 
