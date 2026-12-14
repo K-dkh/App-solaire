@@ -5,11 +5,14 @@ import {
   ApiError,
   createInstallation,
   deleteRemoteInstallation,
+  clearManualWeather,
   fetchConsumption,
   fetchRemoteInstallation,
+  fetchWeather,
   fetchCalculations,
   saveConsumption,
   saveFinances,
+  saveManualWeather,
   toFinancesRequest,
   toInstallationRequest,
   updateInstallation,
@@ -466,5 +469,43 @@ describe('monthly consumption (FCT-40)', () => {
 
     expect(fetchMock.mock.calls[0][1]?.method).toBe('PUT');
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ monthlyKwh: Array(12).fill(100) });
+  });
+});
+
+describe('weather (FCT-20 to FCT-23)', () => {
+  beforeEach(async () => {
+    await logout();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ token: 'jwt-123', utilisateur: { email: 'kerene@exemple.fr' } }));
+    await login('kerene@exemple.fr', 'soleil2026');
+    fetchMock.mockReset();
+  });
+
+  it('reads the weather of the installation with the JWT of the user', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ installationId: 42, updatedAt: '2026-12-14T10:00:00Z', stale: false, days: [] }));
+
+    await expect(fetchWeather(42)).resolves.toMatchObject({ stale: false, days: [] });
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations/42/meteo');
+    expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
+  });
+
+  it('saves the values typed for a day', async () => {
+    const body = { sunshineKwhM2: 4.5, cloudCoverPercent: null, temperatureMaxC: 12, temperatureMinC: null };
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...body, date: '2026-12-15', manual: true }));
+
+    await expect(saveManualWeather(42, '2026-12-15', body)).resolves.toMatchObject({ manual: true });
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations/42/meteo/2026-12-15');
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('PUT');
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual(body);
+  });
+
+  it('gives back the automatic forecast of a day', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await expect(clearManualWeather(42, '2026-12-15')).resolves.toBeUndefined();
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations/42/meteo/2026-12-15');
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('DELETE');
   });
 });

@@ -137,13 +137,16 @@ describe('Tab bar', () => {
     }
   });
 
-  it.each([
-    ['/production', 'Graphiques de production par jour, mois et année'],
-    ['/meteo', 'prévisions à 7 jours'],
-  ])('%s shows a placeholder until its sprint', async (url, text) => {
-    await renderApp(url);
+  it('/production shows a placeholder until its sprint', async () => {
+    await renderApp('/production');
 
-    expect(await screen.findByText(new RegExp(text))).toBeOnTheScreen();
+    expect(await screen.findByText(/Graphiques de production par jour, mois et année/)).toBeOnTheScreen();
     expect(screen.getByText('Prévu au sprint 3')).toBeOnTheScreen();
+  });
+
+  it('/meteo is the weather screen: it asks to save the installation first', async () => {
+    await renderApp('/meteo');
+
+    expect(await screen.findByText(/connectez-vous et enregistrez-la pour la voir/)).toBeOnTheScreen();
   });
 });

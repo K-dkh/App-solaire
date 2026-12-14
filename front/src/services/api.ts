@@ -1,4 +1,5 @@
 import type { Installation, Orientation, PanelTypeId } from '../domain/types';
+import type { ManualWeather, WeatherDay } from '../domain/weather';
 import { loadSession, notifySessionExpired } from './auth';
 import { API_URL } from './config';
 
@@ -240,4 +241,28 @@ export function fetchConsumption(remoteId: number): Promise<Consumption> {
 /** FCT-40: saves the 12 monthly values (January to December), in kWh. */
 export function saveConsumption(remoteId: number, monthlyKwh: number[]): Promise<Consumption> {
   return authorizedRequest('PUT', `/installations/${remoteId}/consommation`, { monthlyKwh });
+}
+
+/** Weather of an installation: today and the next days, with the date of the last update. */
+export interface Weather {
+  /** ISO instant of the last update of the forecast. */
+  updatedAt: string;
+  /** The weather service did not answer: these are the last values the API knows. */
+  stale: boolean;
+  days: WeatherDay[];
+}
+
+/** FCT-20, FCT-22: weather of the day and forecast of the next 7 days. */
+export function fetchWeather(remoteId: number): Promise<Weather> {
+  return authorizedRequest('GET', `/installations/${remoteId}/meteo`);
+}
+
+/** FCT-23: replaces the forecast of a day (ISO date, today to +6 days) by the values typed by the user. */
+export function saveManualWeather(remoteId: number, date: string, weather: ManualWeather): Promise<WeatherDay> {
+  return authorizedRequest('PUT', `/installations/${remoteId}/meteo/${date}`, weather);
+}
+
+/** FCT-23: gives back the automatic forecast for a day. */
+export async function clearManualWeather(remoteId: number, date: string): Promise<void> {
+  await authorizedRequest('DELETE', `/installations/${remoteId}/meteo/${date}`);
 }

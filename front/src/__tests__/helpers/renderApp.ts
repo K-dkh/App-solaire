@@ -3,6 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { renderRouter } from 'expo-router/testing-library';
 
 import type { Installation } from '../../domain/types';
+import { toIsoDate } from '../../domain/weather';
+import type { WeatherDay } from '../../domain/weather';
 import type { CalculationResult } from '../../services/api';
 import { saveInstallation } from '../../storage/installationStorage';
 
@@ -21,6 +23,8 @@ interface RenderAppOptions {
   /** The user is logged in: the dashboard can then ask the API (JWT saved on the device). */
   loggedIn?: boolean;
   /** Answer of the consumption route (an estimate by default). */
+  /** Answer of the weather route (a forecast of 7 days by default). */
+  weather?: ReturnType<typeof makeWeather>;
   consumption?: typeof SIMULATED_CONSUMPTION | { source: string; monthlyKwh: number[]; annualKwh: number };
 }
 
@@ -30,6 +34,23 @@ export const SIMULATED_CONSUMPTION = {
   monthlyKwh: [420, 380, 360, 320, 300, 280, 280, 280, 300, 320, 360, 400],
   annualKwh: 4000,
 };
+
+/** A forecast of 7 days starting today, as the API answers it. */
+export function makeWeather(overrides: Partial<{ stale: boolean; days: WeatherDay[] }> = {}) {
+  const days: WeatherDay[] = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date();
+    date.setDate(date.getDate() + index);
+    return {
+      date: toIsoDate(date),
+      sunshineKwhM2: 4.5 + index / 10,
+      cloudCoverPercent: 30 + index,
+      temperatureMaxC: 12 + index,
+      temperatureMinC: 3 + index,
+      manual: false,
+    };
+  });
+  return { installationId: 42, updatedAt: new Date().toISOString(), stale: false, days, ...overrides };
+}
 
 /** What the API stores of an installation: no address, a position rounded to ~1 km. */
 function toServerInstallation(installation: Installation) {
@@ -71,7 +92,7 @@ function toDashboardReply(result: CalculationResult) {
  */
 export async function renderApp(
   initialUrl: string,
-  { installation, api = API_RESULT, loggedIn = false, consumption = SIMULATED_CONSUMPTION }: RenderAppOptions = {},
+  { installation, api = API_RESULT, loggedIn = false, consumption = SIMULATED_CONSUMPTION, weather = makeWeather() }: RenderAppOptions = {},
 ) {
   await AsyncStorage.clear();
   if (loggedIn) {
@@ -92,6 +113,12 @@ export async function renderApp(
       return Promise.resolve(new Response(null, { status: 401 }));
     }
     const url = String(input);
+    if (url.endsWith('/meteo')) {
+      return json(weather);
+    }
+    if (url.includes('/meteo/') && init?.method === 'PUT') {
+      return json({ ...JSON.parse(String(init.body)), date: url.split('/meteo/')[1], manual: true });
+    }
     if (url.endsWith('/consommation')) {
       if (init?.method === 'PUT') {
         const monthlyKwh = (JSON.parse(String(init.body)) as { monthlyKwh: number[] }).monthlyKwh;
