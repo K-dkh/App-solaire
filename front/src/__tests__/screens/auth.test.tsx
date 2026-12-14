@@ -212,11 +212,11 @@ describe('Sign-up (FCT-01)', () => {
 });
 
 describe('Forgotten password (FCT-03)', () => {
-  it('asks for a valid e-mail before sending a code', async () => {
+  it('asks for a valid e-mail before sending a link', async () => {
     await open('/forgot-password');
-    await screen.findByText('Recevoir un code');
+    await screen.findByText('Recevoir un lien');
 
-    await press('Recevoir un code');
+    await press('Recevoir un lien');
 
     expect(await screen.findByText('L’e-mail est obligatoire.')).toBeTruthy();
     await type('E-mail', 'k');
@@ -224,25 +224,27 @@ describe('Forgotten password (FCT-03)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('sends the code, then changes the password', async () => {
-    serverUp(204);
-    serverUp(204);
+  it('sends the link, then changes the password with the pasted link', async () => {
+    serverUp(202);
+    serverUp(200);
     await open('/forgot-password');
-    await screen.findByText('Recevoir un code');
+    await screen.findByText('Recevoir un lien');
 
     await type('E-mail', 'kerene@exemple.fr');
-    await press('Recevoir un code');
+    await press('Recevoir un lien');
 
-    expect(await screen.findByText(/un code à 6 chiffres vient d’y être envoyé/)).toBeTruthy();
-    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/auth/password-reset/request');
+    expect(await screen.findByText(/un lien de réinitialisation vient d’y être envoyé/)).toBeTruthy();
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/auth/mot-de-passe-oublie');
+    expect(sentBody(0)).toEqual({ email: 'kerene@exemple.fr' });
 
-    await type('Code reçu par e-mail', '123456');
+    await type('Lien reçu par e-mail', 'http://localhost:8081/reinitialiser-mot-de-passe?token=abc_123');
     await type('Nouveau mot de passe', 'soleil2027');
     await type('Confirmer le mot de passe', 'soleil2027');
     await press('Changer mon mot de passe');
 
     expect(await screen.findByText('Votre mot de passe a été modifié. Vous pouvez vous connecter.')).toBeTruthy();
-    expect(sentBody(1)).toEqual({ email: 'kerene@exemple.fr', code: '123456', newPassword: 'soleil2027' });
+    expect(fetchMock.mock.calls[1][0]).toBe('http://localhost:8080/api/v1/auth/reinitialiser-mot-de-passe');
+    expect(sentBody(1)).toEqual({ token: 'abc_123', nouveauMotDePasse: 'soleil2027' });
 
     await press('Se connecter');
     expect(await screen.findByText('Connexion')).toBeTruthy();
@@ -251,58 +253,55 @@ describe('Forgotten password (FCT-03)', () => {
   it('says when the server is down', async () => {
     serverDown();
     await open('/forgot-password');
-    await screen.findByText('Recevoir un code');
+    await screen.findByText('Recevoir un lien');
 
     await type('E-mail', 'kerene@exemple.fr');
-    await press('Recevoir un code');
+    await press('Recevoir un lien');
 
     expect(await screen.findByText('Serveur indisponible, réessayez plus tard.')).toBeTruthy();
   });
 
-  it('lets the user type a code already received, and checks every field', async () => {
+  it('lets the user paste a link already received, and checks every field', async () => {
     await open('/forgot-password');
-    await screen.findByText('Recevoir un code');
+    await screen.findByText('Recevoir un lien');
 
-    await press('J’ai déjà un code');
+    await press('J’ai déjà un lien');
     await screen.findByText('Changer mon mot de passe');
     await press('Changer mon mot de passe');
 
-    expect(await screen.findByText('L’e-mail est obligatoire.')).toBeTruthy();
-    expect(screen.getByText('Le code contient 6 chiffres.')).toBeTruthy();
+    expect(await screen.findByText('Collez le lien reçu par e-mail.')).toBeTruthy();
     expect(screen.getByText('Le mot de passe doit contenir au moins 8 caractères.')).toBeTruthy();
 
-    await type('E-mail', 'k');
-    await type('Code reçu par e-mail', '1');
+    await type('Lien reçu par e-mail', 'abc_123');
     await type('Nouveau mot de passe', 'a');
     await type('Confirmer le mot de passe', 'b');
-    expect(screen.queryByText('Le code contient 6 chiffres.')).toBeNull();
+    expect(screen.queryByText('Collez le lien reçu par e-mail.')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('explains a wrong or expired code', async () => {
+  it('explains an invalid or expired link', async () => {
     serverUp(400);
     await open('/forgot-password');
-    await screen.findByText('Recevoir un code');
-    await press('J’ai déjà un code');
+    await screen.findByText('Recevoir un lien');
+    await press('J’ai déjà un lien');
     await screen.findByText('Changer mon mot de passe');
 
-    await type('E-mail', 'kerene@exemple.fr');
-    await type('Code reçu par e-mail', '654321');
+    await type('Lien reçu par e-mail', 'abc_123');
     await type('Nouveau mot de passe', 'soleil2027');
     await type('Confirmer le mot de passe', 'soleil2027');
     await press('Changer mon mot de passe');
 
-    expect(await screen.findByText('Code incorrect ou expiré.')).toBeTruthy();
+    expect(await screen.findByText('Lien invalide ou expiré.')).toBeTruthy();
   });
 
   it('goes back from step 2 to step 1, then leaves the screen', async () => {
     await open('/forgot-password');
-    await screen.findByText('Recevoir un code');
-    await press('J’ai déjà un code');
+    await screen.findByText('Recevoir un lien');
+    await press('J’ai déjà un lien');
     await screen.findByText('Changer mon mot de passe');
 
     await pressBack();
-    expect(await screen.findByText('Recevoir un code')).toBeTruthy();
+    expect(await screen.findByText('Recevoir un lien')).toBeTruthy();
 
     await pressBack();
     await waitFor(() => expect(screen).toHavePathname('/login'));
