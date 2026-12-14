@@ -6,6 +6,9 @@ import { renderApp } from '../helpers/renderApp';
 
 const user = userEvent.setup();
 
+// An installation already saved on the server (id 42) and a logged-in user: the dashboard can ask the API.
+const SAVED = makeInstallation({ remoteId: 42 });
+
 describe('Home dashboard (FCT-44)', () => {
   describe('without installation', () => {
     it('welcomes the user and explains that the data stays on the device', async () => {
@@ -41,7 +44,7 @@ describe('Home dashboard (FCT-44)', () => {
     });
 
     it('shows the results of the API with their units', async () => {
-      await renderApp('/', { installation: makeInstallation() });
+      await renderApp('/', { installation: SAVED, loggedIn: true });
 
       expect(await screen.findByText('4 800')).toBeOnTheScreen();
       expect(screen.getByText('kWh / an')).toBeOnTheScreen();
@@ -57,16 +60,37 @@ describe('Home dashboard (FCT-44)', () => {
       expect(await screen.findByText('8 000 € investis (aides déduites)')).toBeOnTheScreen();
     });
 
-    it('sends the installation to the API', async () => {
-      const { fetchMock } = await renderApp('/', { installation: makeInstallation() });
+    it('asks the API for the dashboard of the saved installation, as the logged-in user', async () => {
+      const { fetchMock } = await renderApp('/', { installation: SAVED, loggedIn: true });
 
       await screen.findByText('4 800');
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/calculations');
+      expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/installations/42/tableau-de-bord');
+      expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer jwt-123' });
+    });
+
+    it('does not ask the API when the user is not logged in', async () => {
+      const { fetchMock } = await renderApp('/', { installation: SAVED });
+
+      expect(
+        await screen.findByText('Serveur de calcul indisponible : seules les valeurs calculées sur l’appareil sont affichées.'),
+      ).toBeOnTheScreen();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('does not ask the API for an installation that is not saved on the server', async () => {
+      const { fetchMock } = await renderApp('/', { installation: makeInstallation(), loggedIn: true });
+
+      expect(await screen.findByText('Le délai de rentabilité s’affichera dès que l’API répondra.')).toBeOnTheScreen();
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('still shows the yield computed on the device when the API is down', async () => {
-      await renderApp('/', { installation: makeInstallation({ peakPowerWc: 4000, surfaceM2: 19 }), api: 'offline' });
+      await renderApp('/', {
+        installation: makeInstallation({ peakPowerWc: 4000, surfaceM2: 19, remoteId: 42 }),
+        api: 'offline',
+        loggedIn: true,
+      });
 
       expect(
         await screen.findByText('Serveur de calcul indisponible : seules les valeurs calculées sur l’appareil sont affichées.'),
